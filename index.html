@@ -248,6 +248,259 @@ canvas#rc{display:block;width:100%;height:100%;image-rendering:pixelated;}
 .speech-bubble{position:absolute;pointer-events:none;z-index:12;background:#fff;border:3px solid #000;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:bold;color:#000;max-width:200px;text-align:center;box-shadow:2px 2px 0 rgba(0,0,0,0.3);animation:bubbleIn 0.3s ease;}
 .speech-bubble::after{content:'';position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#000;}
 @keyframes bubbleIn{from{opacity:0;transform:scale(0.7)}to{opacity:1;transform:scale(1)}}
+
+/* ───────────────────────────────────────────────────────────────
+   MICROGAME SYSTEM (WarioWare-style rapid-fire mini-games)
+   ─────────────────────────────────────────────────────────────── */
+#microgame-hud{
+  position:absolute;inset:0;z-index:60;display:none;
+  background:radial-gradient(circle at center,#3a0a3a 0%,#000 80%);
+  pointer-events:all;font-family:'Comic Sans MS',cursive;
+  align-items:center;justify-content:center;flex-direction:column;
+  overflow:hidden;
+}
+#microgame-hud.mg-active{display:flex;}
+#microgame-hud::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,0.04) 0 2px,transparent 2px 4px);
+}
+.mg-topbar{
+  position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+  padding:10px 18px;font-size:16px;color:#fff;font-weight:bold;text-shadow:2px 2px 0 #000;
+  z-index:2;
+}
+.mg-lives{color:#f55;letter-spacing:3px;font-size:20px;}
+.mg-level{color:#8cf;text-shadow:2px 2px 0 #003;}
+.mg-score{color:#ff0;text-shadow:2px 2px 0 #330;}
+.mg-banner{
+  font-size:54px;font-weight:900;color:#ff0;text-shadow:4px 4px 0 #c00,8px 8px 0 #600;
+  text-align:center;padding:22px 36px;background:rgba(200,0,0,0.9);border:6px solid #ff0;
+  border-radius:10px;animation:mgBannerPop 0.45s cubic-bezier(.2,1.5,.4,1);
+  max-width:80vw;line-height:1.1;
+}
+@keyframes mgBannerPop{
+  0%{transform:scale(0.2) rotate(-18deg);opacity:0;}
+  60%{transform:scale(1.18) rotate(6deg);opacity:1;}
+  100%{transform:scale(1) rotate(0);opacity:1;}
+}
+.mg-stage{
+  background:rgba(255,252,220,0.98);border:6px solid #8a4a00;border-radius:12px;
+  padding:28px 32px;min-width:340px;max-width:600px;text-align:center;
+  box-shadow:0 8px 0 #5a2a00, 0 14px 40px rgba(0,0,0,0.7);
+  animation:mgStageIn 0.3s ease;
+}
+@keyframes mgStageIn{from{transform:scale(0.85);opacity:0;}to{transform:scale(1);opacity:1;}}
+.mg-prompt{font-size:24px;color:#1a0a00;margin-bottom:16px;font-weight:bold;line-height:1.35;}
+.mg-prompt b{color:#c00;font-size:32px;}
+.mg-prompt .mg-hint{display:block;font-size:13px;color:#666;font-style:italic;margin-top:6px;font-weight:normal;}
+.mg-choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.mg-btn{
+  font-family:'Comic Sans MS',cursive;font-size:22px;font-weight:bold;
+  background:#446;color:#fff;border:4px solid #88c;border-radius:8px;
+  padding:14px 24px;cursor:pointer;box-shadow:0 6px 0 #225;min-width:84px;
+  transition:transform .08s, box-shadow .08s, background .15s;
+}
+.mg-btn:hover{transform:translateY(-3px);box-shadow:0 9px 0 #225;}
+.mg-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #225;}
+.mg-btn.mg-good{background:#2a8a2a;border-color:#8f8;box-shadow:0 6px 0 #18401a;}
+.mg-btn.mg-bad{background:#a00;border-color:#f88;box-shadow:0 6px 0 #500;}
+.mg-btn:disabled{cursor:default;opacity:0.85;}
+.mg-timer-wrap{
+  position:absolute;bottom:0;left:0;right:0;height:14px;background:#111;
+  border-top:2px solid #000;z-index:2;
+}
+.mg-timer-bar{height:100%;background:linear-gradient(90deg,#3f3 0%,#ff0 50%,#f00 100%);width:100%;transition:width 0.08s linear;}
+.mg-result{
+  font-size:120px;font-weight:900;text-align:center;
+  animation:mgBannerPop 0.35s cubic-bezier(.2,1.5,.4,1);
+  line-height:1;
+}
+.mg-result.mg-win{color:#8f8;text-shadow:5px 5px 0 #060, 10px 10px 0 #030;}
+.mg-result.mg-lose{color:#f88;text-shadow:5px 5px 0 #800, 10px 10px 0 #400;}
+.mg-result-sub{font-size:22px;color:#fff;text-align:center;margin-top:8px;font-weight:bold;text-shadow:2px 2px 0 #000;}
+.mg-3x3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:260px;margin:0 auto;}
+.mg-cell{
+  width:80px;height:80px;font-size:40px;background:#fff;border:4px solid #000;
+  border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 5px 0 #000;transition:transform .08s, background .12s;
+  font-family:'Comic Sans MS',cursive;font-weight:bold;color:#000;
+}
+.mg-cell:hover{background:#ffe;transform:translateY(-2px);}
+.mg-cell:active{transform:translateY(2px);}
+.mg-cell.mg-good{background:#8f8;transform:scale(1.1);}
+.mg-cell.mg-bad{background:#f88;transform:scale(0.9);}
+.mg-cell.mg-target{background:#fc0;animation:mgTargetPulse 0.4s ease infinite alternate;}
+@keyframes mgTargetPulse{from{transform:scale(1);}to{transform:scale(1.12);}}
+.mg-arrows{font-size:64px;color:#ff0;letter-spacing:14px;font-family:monospace;text-shadow:3px 3px 0 #600;}
+.mg-input-display{font-size:36px;color:#006;font-family:monospace;letter-spacing:8px;min-height:46px;margin:12px 0;font-weight:bold;}
+.mg-mini-btn{
+  font-family:'Comic Sans MS',cursive;font-size:14px;font-weight:bold;
+  background:#8a4a00;color:#fff;border:3px solid #5a2a00;border-radius:6px;
+  padding:8px 18px;cursor:pointer;box-shadow:0 4px 0 #3a1a00;margin-top:10px;
+  transition:transform .08s, box-shadow .08s;
+}
+.mg-mini-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 #3a1a00;}
+.mg-mini-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #3a1a00;}
+.mg-gameover{
+  background:rgba(0,0,0,0.94);border:6px solid #f00;border-radius:12px;
+  padding:36px 44px;text-align:center;box-shadow:0 10px 0 #500;
+}
+.mg-gameover h2{font-size:48px;color:#f00;text-shadow:3px 3px #000;margin-bottom:12px;}
+.mg-gameover p{font-size:18px;color:#ff0;margin-bottom:6px;}
+.mg-gameover .mg-final-score{font-size:36px;color:#fff;margin:16px 0;font-weight:bold;}
+.mg-color-target{font-size:72px;font-weight:900;letter-spacing:4px;margin:8px 0 18px;}
+.mg-mash-bar{
+  height:24px;width:280px;background:#333;border:3px solid #000;margin:14px auto 6px;border-radius:6px;overflow:hidden;
+}
+.mg-mash-fill{height:100%;background:linear-gradient(90deg,#f80,#ff0);width:0%;transition:width 0.06s linear;}
+.mg-mash-count{font-size:26px;color:#006;font-weight:bold;margin-top:4px;}
+.mg-tap-zone{
+  width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#fc0 0%,#a60 100%);
+  border:6px solid #000;display:flex;align-items:center;justify-content:center;margin:8px auto;
+  font-size:80px;cursor:pointer;box-shadow:0 8px 0 #500;user-select:none;
+  animation:mgTapPulse 0.6s ease infinite alternate;
+}
+@keyframes mgTapPulse{from{transform:scale(0.96);}to{transform:scale(1.04);}}
+.mg-tap-zone:active{transform:scale(0.9);}
+.mg-tap-zone.mg-done{background:radial-gradient(circle,#8f8 0%,#060 100%);animation:none;}
+.mg-tap-zone.mg-fail{background:radial-gradient(circle,#f88 0%,#500 100%);animation:none;}
+.mg-help{font-size:12px;color:#666;margin-top:12px;font-style:italic;}
+.mg-word-display{font-size:48px;font-weight:900;color:#006;letter-spacing:4px;font-family:monospace;margin:8px 0 12px;}
+.mg-word-input{
+  font-family:monospace;font-size:32px;font-weight:bold;color:#000;
+  background:#fff;border:3px solid #000;border-radius:6px;padding:8px 14px;
+  text-align:center;letter-spacing:4px;width:220px;outline:none;text-transform:uppercase;
+}
+.mg-word-input:focus{border-color:#c00;box-shadow:0 0 0 3px rgba(200,0,0,0.3);}
+
+/* ── v2 microgame additions: boss banner, speed-up flash, apple lives ── */
+@keyframes mgRunShake{
+  0%{transform:translate(0,0) rotate(0);}
+  25%{transform:translate(-2px,1px) rotate(-1deg);}
+  50%{transform:translate(2px,-1px) rotate(1deg);}
+  75%{transform:translate(-1px,2px) rotate(-1deg);}
+  100%{transform:translate(0,0) rotate(0);}
+}
+@keyframes mgWrongShake{
+  0%{transform:translateX(0);}
+  20%{transform:translateX(-8px);}
+  40%{transform:translateX(8px);}
+  60%{transform:translateX(-6px);}
+  80%{transform:translateX(6px);}
+  100%{transform:translateX(0);}
+}
+.mg-shake{animation:mgWrongShake 0.3s ease;}
+.mg-speedup-flash{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:linear-gradient(135deg,#ff0,#f80);
+  border:6px solid #c00;border-radius:14px;padding:24px 44px;
+  color:#c00;font-family:'Comic Sans MS',cursive;font-weight:900;
+  font-size:42px;text-align:center;text-shadow:2px 2px 0 #ff0;
+  box-shadow:0 8px 0 #600, 0 0 40px rgba(255,200,0,0.8);
+  animation:mgBannerPop 0.5s cubic-bezier(.2,1.5,.4,1);
+  pointer-events:none;z-index:3;
+}
+.mg-boss-banner{
+  background:rgba(0,0,0,0.94);border:8px solid #f00;border-radius:14px;
+  padding:36px 48px;text-align:center;
+  box-shadow:0 10px 0 #500, 0 0 60px rgba(255,0,0,0.5);
+  animation:mgBannerPop 0.5s cubic-bezier(.2,1.5,.4,1);
+  max-width:80vw;
+}
+.mg-boss-title{
+  font-size:54px;font-weight:900;color:#f00;
+  text-shadow:4px 4px 0 #600, 8px 8px 0 #200;
+  font-family:'Comic Sans MS',cursive;letter-spacing:2px;
+  animation:mgBossPulse 0.6s ease infinite alternate;
+}
+@keyframes mgBossPulse{
+  from{transform:scale(1);text-shadow:4px 4px 0 #600, 8px 8px 0 #200;}
+  to{transform:scale(1.08);text-shadow:4px 4px 0 #600, 8px 8px 0 #200, 0 0 30px #f00;}
+}
+.mg-boss-sub{
+  font-size:22px;color:#ff0;font-weight:bold;margin-top:14px;
+  text-shadow:2px 2px 0 #000;font-family:'Comic Sans MS',cursive;
+}
+.mg-boss-hint{
+  font-size:14px;color:#fff;margin-top:10px;font-style:italic;
+  font-family:'Comic Sans MS',cursive;
+}
+.mg-boss-sub #mg-boss-timer,.mg-boss-banner #mg-boss-timer{
+  display:inline-block;background:#c00;color:#ff0;padding:2px 10px;
+  border-radius:6px;margin:0 4px;font-family:monospace;font-size:1.1em;
+}
+#microgame-hud.mg-boss{
+  /* Boss fight: hide the entire microgame-hud. We use a separate
+     #mg-boss-overlay element instead so the 3D canvas is never blocked. */
+  display:none !important;
+}
+#microgame-hud.mg-boss::before{display:none;}
+#microgame-hud.mg-boss .mg-timer-wrap{display:none;}
+#microgame-hud.mg-boss .mg-topbar{
+  background:rgba(150,0,0,0.85);border-bottom:3px solid #f00;
+  pointer-events:none;
+}
+
+/* ── BOSS FIGHT OVERLAY (separate from microgame-hud) ── */
+/* This sits above the canvas (z-index:55) but has NO background, so the
+   3D raycaster view is fully visible. Only the topbar + small reminder show. */
+#mg-boss-overlay{
+  position:absolute;inset:0;z-index:55;display:none;
+  pointer-events:none;font-family:'Comic Sans MS',cursive;
+}
+#mg-boss-overlay.mg-boss-active{display:block;}
+.mg-boss-topbar{
+  position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+  padding:8px 18px;font-size:15px;font-weight:bold;text-shadow:2px 2px 0 #000;
+  background:rgba(150,0,0,0.85);border-bottom:3px solid #f00;
+  z-index:2;
+}
+.mg-boss-lives{color:#f55;letter-spacing:3px;font-size:18px;}
+.mg-boss-stage{color:#ff0;text-shadow:2px 2px 0 #300;font-size:15px;}
+.mg-boss-score{color:#ff0;text-shadow:2px 2px 0 #330;}
+#mg-boss-content{
+  position:absolute;inset:0;pointer-events:none;
+}
+#mg-boss-content .mg-boss-banner{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(0,0,0,0.94);border:8px solid #f00;border-radius:14px;
+  padding:36px 48px;text-align:center;
+  box-shadow:0 10px 0 #500, 0 0 60px rgba(255,0,0,0.5);
+  animation:mgBannerPop 0.5s cubic-bezier(.2,1.5,.4,1);
+  max-width:80vw;
+}
+#mg-boss-content .mg-boss-title{
+  font-size:48px;font-weight:900;color:#f00;
+  text-shadow:4px 4px 0 #600, 8px 8px 0 #200;
+  font-family:'Comic Sans MS',cursive;letter-spacing:2px;
+  animation:mgBossPulse 0.6s ease infinite alternate;
+}
+#mg-boss-content .mg-boss-sub{
+  font-size:20px;color:#ff0;font-weight:bold;margin-top:14px;
+  text-shadow:2px 2px 0 #000;font-family:'Comic Sans MS',cursive;
+}
+#mg-boss-content .mg-boss-hint{
+  font-size:14px;color:#fff;margin-top:10px;font-style:italic;
+  font-family:'Comic Sans MS',cursive;
+}
+#mg-boss-content .mg-boss-reminder{
+  position:absolute;top:55px;left:50%;transform:translateX(-50%);
+  background:rgba(200,0,0,0.9);border:4px solid #ff0;padding:8px 18px;
+  border-radius:8px;color:#ff0;font-weight:bold;font-size:18px;
+  text-shadow:2px 2px 0 #000;pointer-events:none;white-space:nowrap;
+}
+#mg-boss-content .mg-result{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:90px;font-weight:900;text-align:center;
+}
+#mg-boss-content .mg-result.mg-win{color:#0f0;text-shadow:4px 4px 0 #060;}
+#mg-boss-content .mg-result.mg-lose{color:#f00;text-shadow:4px 4px 0 #600;}
+#mg-boss-content .mg-result-sub{
+  position:absolute;top:calc(50% + 70px);left:50%;transform:translateX(-50%);
+  font-size:22px;font-weight:bold;color:#fff;text-shadow:2px 2px 0 #000;
+  text-align:center;white-space:nowrap;
+}
+
 </style>
 </head>
 <body>
@@ -271,6 +524,7 @@ canvas#rc{display:block;width:100%;height:100%;image-rendering:pixelated;}
     <div id="event-banner"></div>
     <div id="exit-warning">🚨 An exit has been sealed!</div>
     <div id="mode-badge">♾️ ENDLESS MODE</div>
+    <div id="ai-badge" style="position:absolute;top:26px;left:50%;transform:translateX(-50%);background:rgba(0,40,80,0.92);border:3px solid #0af;padding:3px 14px;font-size:13px;font-weight:bold;color:#0ff;display:none;z-index:6;pointer-events:none;font-family:monospace;">🤖 AI PLAYING</div>
     <div id="rope-hud">
       🎀 Playtime: "Jump with me!"<br>Press <b>SPACE</b> to jump!
       <div id="rope-pips"></div>
@@ -392,6 +646,25 @@ canvas#rc{display:block;width:100%;height:100%;image-rendering:pixelated;}
     <button onclick="submitQuiz()" style="width:100%;padding:8px;font-size:16px;font-family:'Comic Sans MS',cursive;background:#4a0;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">✅ Submit</button>
     <div style="font-size:10px;color:#666;margin-top:6px;">Type or tap · Enter to submit · Wrong = Baldi speeds up!</div>
   </div>
+  <!-- MICROGAME HUD (WarioWare-style mini-games) -->
+  <div id="microgame-hud">
+    <div class="mg-topbar">
+      <div class="mg-lives" id="mg-lives">🍎🍎🍎🍎</div>
+      <div class="mg-level" id="mg-level">Stage 1</div>
+      <div class="mg-score" id="mg-score">Score: 0</div>
+    </div>
+    <div id="mg-content"><!-- banner / stage / result injected here --></div>
+    <div class="mg-timer-wrap"><div class="mg-timer-bar" id="mg-timer-bar"></div></div>
+  </div>
+  <!-- BOSS FIGHT OVERLAY (separate from #microgame-hud so it never blocks the canvas) -->
+  <div id="mg-boss-overlay">
+    <div class="mg-boss-topbar">
+      <div class="mg-boss-lives" id="mg-boss-lives">🍎🍎🍎🍎</div>
+      <div class="mg-boss-stage" id="mg-boss-stage">BOSS FIGHT</div>
+      <div class="mg-boss-score" id="mg-boss-score">Score: 0</div>
+    </div>
+    <div id="mg-boss-content"></div>
+  </div>
   <!-- INFO PANEL -->
   <div id="info-panel">
     <h1>📚 BALDI'S BASICS — CHARACTER & ITEM GUIDE</h1>
@@ -475,8 +748,114 @@ canvas#rc{display:block;width:100%;height:100%;image-rendering:pixelated;}
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
       <button class="btn" style="font-size:11px;padding:5px 12px;background:rgba(0,80,160,0.95);border-color:#08f;box-shadow:0 4px 0 #004;" onclick="showInfoPanel('menu')">📖 GUIDE</button>
       <button class="btn" style="font-size:11px;padding:5px 12px;background:rgba(80,0,140,0.95);border-color:#a0f;box-shadow:0 4px 0 #404;" onclick="showMultiplayerMenu()">👥 MULTIPLAYER</button>
+      <button class="btn" style="font-size:11px;padding:5px 12px;background:rgba(60,60,60,0.95);border-color:#888;box-shadow:0 4px 0 #222;" onclick="openSoundTest()">🔊 SOUND TEST</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+      <button class="btn" style="font-size:13px;padding:7px 18px;background:linear-gradient(135deg,#c01010,#600080);border-color:#ff0;box-shadow:0 4px 0 #300, 0 0 18px rgba(255,255,0,0.4);color:#ff0;text-shadow:1px 1px 0 #000;" onclick="startMicrogameMode()">🎮 MICROGAMES!</button>
     </div>
     <div style="margin-top:6px;font-size:9px;color:#887;font-family:'Comic Sans MS',cursive;">v1.3.0</div>
+  </div>
+
+  <!-- SOUND TEST MODAL -->
+  <div class="overlay" id="sound-test-modal" style="background:rgba(20,20,20,0.98);z-index:250;display:none;">
+    <h2 style="color:#ccc;font-family:monospace;letter-spacing:4px;margin-bottom:12px;">SOUND TEST</h2>
+
+    <!-- MUSIC SECTION -->
+    <div style="margin-bottom:14px;text-align:center;">
+      <div style="color:#888;font-size:11px;font-weight:bold;letter-spacing:2px;margin-bottom:6px;font-family:monospace;">♪ MUSIC</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;">
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#1a3a6a;border-color:#2a5a9a;box-shadow:0 3px 0 #0a1a3a;color:#8cf;" onclick="playBossAmbient()">🏫 School Music</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#666;box-shadow:0 3px 0 #111;color:#f88;" onclick="stopAllMusic()">⏹ Stop Music</button>
+      </div>
+    </div>
+
+    <!-- SFX SECTION -->
+    <div style="text-align:center;">
+      <div style="color:#888;font-size:11px;font-weight:bold;letter-spacing:2px;margin-bottom:6px;font-family:monospace;">🔊 SFX</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;">
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.notebook()">📓 Notebook</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.baldiBeat()">📏 Ruler</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.door()">🚪 Door</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.jumpscare()">😱 Jumpscare</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.allNotebooks()">✅ All NBs</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.win()">🏆 Win</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.bsoda()">🥤 BSoda</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.floorChange()">⬆ Floor</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.detention()">🚫 Detention</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.itemPickup()">🎒 Pickup</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.sweep()">🧹 Sweep</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.lockerClick()">🗄 Locker</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.exitSeal()">🚨 Exit Seal</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.quizWrong()">✖ Wrong Quiz</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.quizRight()">✔ Right Quiz</button>
+        <button class="btn" style="font-size:10px;padding:5px 10px;background:#333;border-color:#555;box-shadow:0 3px 0 #111;color:#aaa;" onclick="SFX.footstep()">👣 Footstep</button>
+      </div>
+    </div>
+
+    <button class="btn" style="font-size:12px;padding:6px 20px;background:#444;border-color:#888;box-shadow:0 4px 0 #222;color:#ccc;margin-top:14px;" onclick="closeSoundTest()">← BACK</button>
+  </div>
+
+  <!-- DEBUG SIDE PANEL -->
+  <div id="debug-panel" style="position:absolute;top:0;right:0;width:310px;height:100vh;background:rgba(8,8,16,0.96);border-left:2px solid #0f0;z-index:300;display:none;flex-direction:column;font-family:monospace;overflow:hidden;pointer-events:all;">
+    <!-- HEADER -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #0f0;flex-shrink:0;">
+      <h2 style="color:#0f0;font-size:15px;letter-spacing:3px;margin:0;">DEBUG</h2>
+      <button class="btn" style="font-size:10px;padding:2px 10px;background:#300;border-color:#f00;box-shadow:0 2px 0 #500;color:#f0f0f0;" onclick="closeDebug()">✕</button>
+    </div>
+
+    <!-- SCROLLABLE CONTENT -->
+    <div style="flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:10px;" id="debug-scroll">
+
+      <!-- LIVE STATE -->
+      <div>
+        <div style="color:#0f0;font-size:11px;font-weight:bold;margin-bottom:4px;">▸ STATE</div>
+        <div id="debug-state" style="background:#111;border:1px solid #333;border-radius:4px;padding:6px 10px;font-size:10px;color:#aaa;line-height:1.6;white-space:pre-wrap;"></div>
+      </div>
+
+      <!-- PLAYER -->
+      <div>
+        <div style="color:#0f0;font-size:11px;font-weight:bold;margin-bottom:4px;">▸ PLAYER</div>
+        <div id="debug-player" style="background:#111;border:1px solid #333;border-radius:4px;padding:6px 10px;font-size:10px;color:#aaa;line-height:1.6;white-space:pre-wrap;"></div>
+      </div>
+
+      <!-- NPCS -->
+      <div>
+        <div style="color:#0f0;font-size:11px;font-weight:bold;margin-bottom:4px;">▸ NPCs</div>
+        <div id="debug-npcs" style="background:#111;border:1px solid #333;border-radius:4px;padding:6px 10px;font-size:10px;color:#aaa;line-height:1.6;white-space:pre-wrap;max-height:120px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- CHEATS -->
+      <div>
+        <div style="color:#0f0;font-size:11px;font-weight:bold;margin-bottom:6px;">▸ CHEATS</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgGiveAllNotebooks()">📓 Notebooks</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgGodMode()">🛡 God</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgSpeedBoost()">⚡ Speed</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgNoclip()">👻 Noclip</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgTeleportExit()">🚪 Exit</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgSpawnBSoda()">🥤 BSoda</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgMaxStamina()">🏃 Stamina</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#0f0;box-shadow:0 2px 0 #050;color:#0f0;" onclick="_dbgFreeYTP()">💰 +500</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#ff0;box-shadow:0 2px 0 #550;color:#ff0;" onclick="_dbgSpawnIT()">👁 IT</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#f00;box-shadow:0 2px 0 #500;color:#f00;" onclick="_dbgKillAll()">☠ Kill</button>
+          <button class="btn" style="font-size:9px;padding:3px 8px;background:#1a1a1a;border-color:#f00;box-shadow:0 2px 0 #500;color:#f00;" onclick="_dbgResetCheats()">↩ Reset</button>
+        </div>
+      </div>
+
+      <!-- CONSOLE -->
+      <div>
+        <div style="color:#0f0;font-size:11px;font-weight:bold;margin-bottom:4px;">▸ CONSOLE</div>
+        <div id="debug-log" style="background:#000;border:1px solid #333;border-radius:4px;padding:5px 8px;font-size:9px;color:#0a0;line-height:1.4;max-height:80px;overflow-y:auto;white-space:pre-wrap;margin-bottom:5px;"></div>
+        <div style="display:flex;gap:4px;">
+          <input id="debug-input" type="text" placeholder="Command..." style="flex:1;background:#111;border:1px solid #333;border-radius:3px;padding:4px 7px;color:#0f0;font-family:monospace;font-size:10px;outline:none;pointer-events:all;" onkeydown="if(event.key==='Enter')_dbgExec();event.stopPropagation();">
+          <button class="btn" style="font-size:9px;padding:3px 10px;background:#0a0;border-color:#0f0;box-shadow:0 2px 0 #050;color:#000;pointer-events:all;" onclick="_dbgExec()">▶</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:6px 14px;border-top:1px solid #222;flex-shrink:0;">
+      <div style="color:#555;font-size:9px;text-align:center;">Type <span style="color:#0f0">debug</span> in console to toggle</div>
+    </div>
   </div>
 
   <!-- shell so JS getElementById('start-screen') doesn't crash -->
@@ -1651,6 +2030,293 @@ function bfsNext(fx,fy,tx,ty){
   return null;
 }
 
+// ═══════════════════════════════════════════════════════════
+// SMART AI SYSTEM — A* pathfinding, prediction, memory
+// ═══════════════════════════════════════════════════════════
+
+// A* pathfinding — much smarter than BFS, finds shortest path with heuristic
+function astarNext(fx,fy,tx,ty){
+  const sx=Math.floor(fx),sy=Math.floor(fy),ex=Math.floor(tx),ey=Math.floor(ty);
+  if(sx===ex&&sy===ey)return null;
+  // Manhattan distance heuristic
+  const h=(x,y)=>Math.abs(x-ex)+Math.abs(y-ey);
+  const open=new Map(); // key -> {x,y,g,f,parent}
+  const closed=new Set();
+  const startKey=`${sx},${sy}`;
+  open.set(startKey,{x:sx,y:sy,g:0,f:h(sx,sy),parent:null});
+  const D=[[0,-1],[0,1],[-1,0],[1,0]];
+  let iter=0;
+  while(open.size>0&&iter++<3000){
+    // Find node with lowest f
+    let best=null,bestF=Infinity;
+    for(const[,n]of open){if(n.f<bestF){bestF=n.f;best=n;}}
+    if(!best)break;
+    const bk=`${best.x},${best.y}`;
+    open.delete(bk);
+    closed.add(bk);
+    if(best.x===ex&&best.y===ey){
+      // Trace back to first step
+      let cur=best;
+      while(cur.parent&&cur.parent.parent)cur=cur.parent;
+      return cur.parent?[cur.x,cur.y]:null;
+    }
+    for(const[dx,dy]of D){
+      const nx=best.x+dx,ny=best.y+dy,nk=`${nx},${ny}`;
+      if(closed.has(nk))continue;
+      const t=MAP[ny]?.[nx]??T.WALL;
+      if(t===T.WALL||t===T.LOCK_R||t===T.LOCK_B||t===T.LOCK_G||t===T.INVIS_WALL)continue;
+      const g=best.g+1;
+      const existing=open.get(nk);
+      if(existing&&existing.g<=g)continue;
+      open.set(nk,{x:nx,y:ny,g,g:g+h(nx,ny),parent:best});
+    }
+  }
+  return bfsNext(fx,fy,tx,ty); // fallback to BFS if A* fails
+}
+
+// ── A* for player AI — treats CLOSED doors as walls ──
+// This prevents the player AI from pathfinding through closed doors it can't walk through
+// Instead, it routes around them, and the door-opening logic handles doors separately
+function astarNextDoorAware(fx,fy,tx,ty){
+  const sx=Math.floor(fx),sy=Math.floor(fy),ex=Math.floor(tx),ey=Math.floor(ty);
+  if(sx===ex&&sy===ey)return null;
+  const h=(x,y)=>Math.abs(x-ex)+Math.abs(y-ey);
+  const open=new Map();
+  const closed=new Set();
+  const startKey=`${sx},${sy}`;
+  open.set(startKey,{x:sx,y:sy,g:0,f:h(sx,sy),parent:null});
+  const D=[[0,-1],[0,1],[-1,0],[1,0]];
+  let iter=0;
+  while(open.size>0&&iter++<3000){
+    let best=null,bestF=Infinity;
+    for(const[,n]of open){if(n.f<bestF){bestF=n.f;best=n;}}
+    if(!best)break;
+    const bk=`${best.x},${best.y}`;
+    open.delete(bk);
+    closed.add(bk);
+    if(best.x===ex&&best.y===ey){
+      let cur=best;
+      while(cur.parent&&cur.parent.parent)cur=cur.parent;
+      return cur.parent?[cur.x,cur.y]:null;
+    }
+    for(const[dx,dy]of D){
+      const nx=best.x+dx,ny=best.y+dy,nk=`${nx},${ny}`;
+      if(closed.has(nk))continue;
+      const t=MAP[ny]?.[nx]??T.WALL;
+      // Block walls, locked doors, invisible walls
+      if(t===T.WALL||t===T.LOCK_R||t===T.LOCK_B||t===T.LOCK_G||t===T.INVIS_WALL)continue;
+      // Block CLOSED regular doors — the player can't walk through them!
+      if((t===T.DOOR_H||t===T.DOOR_V)&&!_openDoors.has(`${nx}_${ny}`))continue;
+      const g=best.g+1;
+      const existing=open.get(nk);
+      if(existing&&existing.g<=g)continue;
+      open.set(nk,{x:nx,y:ny,g,g:g+h(nx,ny),parent:best});
+    }
+  }
+  return null; // no path without opening doors — caller should use door-opening logic
+}
+
+// ── BFS for player AI — treats CLOSED doors as walls ──
+function bfsNextDoorAware(fx,fy,tx,ty){
+  const sxi=Math.floor(fx),syi=Math.floor(fy),exi=Math.floor(tx),eyi=Math.floor(ty);
+  if(sxi===exi&&syi===eyi)return null;
+  const vis=new Set([`${sxi},${syi}`]);
+  const q=[[sxi,syi,null]];
+  const D=[[0,-1],[0,1],[-1,0],[1,0]];
+  let iter=0;
+  while(q.length&&iter++<4000){
+    const[cx,cy,first]=q.shift();
+    for(const[dx,dy]of D){
+      const nx=cx+dx,ny=cy+dy,k=`${nx},${ny}`;
+      if(vis.has(k))continue;
+      const t=MAP[ny]?.[nx]??T.WALL;
+      if(t===T.WALL||t===T.LOCK_R||t===T.LOCK_G||t===T.LOCK_B||t===T.INVIS_WALL)continue;
+      if((t===T.DOOR_H||t===T.DOOR_V)&&!_openDoors.has(`${nx}_${ny}`))continue;
+      vis.add(k);
+      const nf=first||[nx,ny];
+      if(nx===exi&&ny===eyi)return nf;
+      q.push([nx,ny,nf]);
+    }
+  }
+  return null;
+}
+
+// Player tracking — velocity estimation and last-known-position memory
+let _playerLastX=0,_playerLastY=0,_playerVX=0,_playerVY=0,_playerVelTimer=0;
+let _playerLastSeenX=0,_playerLastSeenY=0,_playerLastSeenTime=0;
+let _playerVisible=false; // can any NPC currently see the player?
+
+// ═══ NPC INTEL SHARING SYSTEM ═══
+// NPCs share information about the player's position
+let _npcIntel={
+  lastSeenX:0,lastSeenY:0,lastSeenTime:0,
+  playerVelocity:{x:0,y:0},
+  playerInLocker:false,
+  playerSprinting:false,
+  playerNearExit:null, // {x,y} of exit player is near
+  alertLevel:0, // 0-1 how alert all NPCs are
+};
+
+// Update player velocity estimate every frame
+function _updatePlayerTracking(dt){
+  if(dt<=0)return;
+  const vx=(player.x-_playerLastX)/dt;
+  const vy=(player.y-_playerLastY)/dt;
+  // Smooth velocity estimate (exponential moving average)
+  const alpha=0.3;
+  _playerVX=_playerVX*(1-alpha)+vx*alpha;
+  _playerVY=_playerVY*(1-alpha)+vy*alpha;
+  _playerLastX=player.x;
+  _playerLastY=player.y;
+  _playerVelTimer+=dt;
+  // Update NPC intel
+  _npcIntel.playerInLocker=player.inLocker;
+  _npcIntel.playerSprinting=(keys['ShiftLeft']||keys['ShiftRight'])&&player.stamina>0.05;
+  _npcIntel.playerVelocity={x:_playerVX,y:_playerVY};
+  // Decay alert level over time
+  _npcIntel.alertLevel=Math.max(0,_npcIntel.alertLevel-dt*0.05);
+  // Check if player is near an exit
+  _npcIntel.playerNearExit=null;
+  for(const e of activeExits){
+    if(!e.sealed&&Math.hypot(player.x-e.x-.5,player.y-e.y-.5)<6){
+      _npcIntel.playerNearExit={x:e.x,y:e.y};
+      break;
+    }
+  }
+}
+
+// Predict where the player will be in T seconds
+function _predictPlayerPos(seconds){
+  const predX=player.x+_playerVX*seconds;
+  const predY=player.y+_playerVY*seconds;
+  // Clamp to map bounds
+  return{
+    x:Math.max(1,Math.min(MW-2,predX)),
+    y:Math.max(1,Math.min(MH-2,predY))
+  };
+}
+
+// Check line-of-sight between two points (raycast through map)
+function _hasLOS(x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1;
+  const d=Math.hypot(dx,dy);
+  if(d<0.1)return true;
+  const steps=Math.ceil(d*2); // check every 0.5 units
+  for(let i=1;i<steps;i++){
+    const t=i/steps;
+    const cx=x1+dx*t,cy=y1+dy*t;
+    if(isWall(cx,cy))return false;
+  }
+  return true;
+}
+
+// Smart pathfinding — uses A* and can target predicted positions
+function _smartPathTo(ent,tx,ty,dt,predictSeconds){
+  ent.pathTimer=Math.max(0,(ent.pathTimer||0)-dt);
+  if(ent.pathTimer<=0){
+    // Use prediction if requested and player is moving
+    let targetX=tx,targetY=ty;
+    if(predictSeconds&&(_playerVX*_playerVX+_playerVY*_playerVY)>0.5){
+      const pred=_predictPlayerPos(predictSeconds);
+      // Only use prediction if the predicted spot is passable
+      if(!isWall(pred.x,pred.y)){
+        targetX=pred.x;targetY=pred.y;
+      }
+    }
+    ent.nextCell=astarNext(ent.x,ent.y,targetX,targetY);
+    // Smart NPCs pathfind more frequently when close
+    const distToTarget=Math.hypot(ent.x-tx,ent.y-ty);
+    ent.pathTimer=distToTarget<6?0.2:distToTarget<12?0.35:0.5;
+  }
+}
+
+// Strategic wander — move toward a strategic goal instead of randomly
+function _smartWander(ent,dt,speed,strategy){
+  if(!ent._smartGoal||ent._smartGoalTimer<=0){
+    ent._smartGoalTimer=4+Math.random()*6;
+    ent._smartGoal=_pickStrategicGoal(ent,strategy);
+  }
+  ent._smartGoalTimer-=dt;
+  if(ent._smartGoal){
+    const gx=ent._smartGoal[0]+0.5,gy=ent._smartGoal[1]+0.5;
+    if(Math.hypot(ent.x-gx,ent.y-gy)<1.0){
+      ent._smartGoal=null; // reached goal
+      wanderUpdate(ent,dt,speed*0.5);
+    }else{
+      ent.pathTimer=Math.max(0,(ent.pathTimer||0)-dt);
+      if(ent.pathTimer<=0){ent.nextCell=astarNext(ent.x,ent.y,gx,gy);ent.pathTimer=0.5;}
+      stepEntity(ent,dt,speed);
+    }
+  }else{
+    wanderUpdate(ent,dt,speed);
+  }
+}
+
+// Pick a strategic wander goal based on strategy type
+function _pickStrategicGoal(ent,strategy){
+  switch(strategy){
+    case 'patrol-notebooks':{
+      // Go toward the nearest uncollected notebook
+      const uncollected=notebooks.filter(n=>!n.collected);
+      if(uncollected.length===0)return null;
+      // Pick nearest or random one
+      let best=null,bestD=Infinity;
+      for(const n of uncollected){
+        const d=Math.hypot(n.x-ent.x,n.y-ent.y);
+        // Add some randomness so he doesn't always go to closest
+        const score=d+Math.random()*8;
+        if(score<bestD){bestD=score;best=[Math.floor(n.x),Math.floor(n.y)];}
+      }
+      return best;
+    }
+    case 'patrol-exits':{
+      // Patrol near exits to cut off escape
+      if(activeExits.length===0)return null;
+      const ex=activeExits[Math.floor(Math.random()*activeExits.length)];
+      // Find open tile near exit
+      for(let r=1;r<4;r++){
+        for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){
+          const nx=ex.x+dx*r,ny=ex.y+dy*r;
+          if(MAP[ny]&&MAP[ny][nx]===T.OPEN)return[nx,ny];
+        }
+      }
+      return null;
+    }
+    case 'flank':{
+      // Move to cut off player's predicted path
+      const pred=_predictPlayerPos(3);
+      // Pick a spot that's between the player's predicted pos and the nearest exit
+      if(activeExits.length>0){
+        let closestExit=activeExits[0],closestD=Infinity;
+        for(const ex of activeExits){
+          const d=Math.hypot(ex.x-pred.x,ex.y-pred.y);
+          if(d<closestD){closestD=d;closestExit=ex;}
+        }
+        // Go to a point between player's predicted pos and that exit
+        const midX=(pred.x+closestExit.x)/2,midY=(pred.y+closestExit.y)/2;
+        const mx=Math.max(1,Math.min(MW-2,Math.floor(midX)));
+        const my=Math.max(1,Math.min(MH-2,Math.floor(midY)));
+        // Find nearest open tile
+        for(let r=0;r<5;r++){
+          for(const[dx,dy]of[[0,0],[0,1],[0,-1],[1,0],[-1,0]]){
+            const nx=mx+dx*r,ny=my+dy*r;
+            if(MAP[ny]&&MAP[ny][nx]===T.OPEN)return[nx,ny];
+          }
+        }
+      }
+      return[Math.floor(pred.x),Math.floor(pred.y)];
+    }
+    case 'hunt-last-known':{
+      // Go to where player was last seen
+      if(_playerLastSeenTime>0&&performance.now()/1000-_playerLastSeenTime<10){
+        return[Math.floor(_playerLastSeenX),Math.floor(_playerLastSeenY)];
+      }
+      return null;
+    }
+    default:return null;
+  }
+}
+
 function rgb(r,g,b,s=1){return`rgb(${Math.min(255,r*s)|0},${Math.min(255,g*s)|0},${Math.min(255,b*s)|0})`;}
 
 function stepEntity(ent,dt,spd){
@@ -1680,6 +2346,14 @@ function wanderUpdate(ent,dt,speed){
     const D=[[1,0],[-1,0],[0,1],[0,-1]];
     ent.wanderDir=D[Math.random()*4|0];
   }
+  // Open closed doors in the direction we're moving
+  const aheadX=Math.floor(ent.x+ent.wanderDir[0]*0.8);
+  const aheadY=Math.floor(ent.y+ent.wanderDir[1]*0.8);
+  const aheadTile=MAP[aheadY]?.[aheadX];
+  if((aheadTile===T.DOOR_H||aheadTile===T.DOOR_V)&&!_openDoors.has(`${aheadX}_${aheadY}`)){
+    _openDoors.add(`${aheadX}_${aheadY}`);
+    triggerDoorAnim(aheadX,aheadY,false);
+  }
   const nx=ent.x+ent.wanderDir[0]*speed*dt;
   const ny=ent.y+ent.wanderDir[1]*speed*dt;
   if(!isWall(nx+.3,ent.y)&&!isWall(nx-.3,ent.y))ent.x=nx; else{ent.wanderDir[0]*=-1;}
@@ -1696,9 +2370,13 @@ function makeBaldi(){return{
   speed:BSPD0,notebooksHeard:0,
   state:'wander',stepsLeft:0,stepDist:0,STEP_LEN:1.0,pauseTimer:0,
   pathTimer:0,nextCell:null,wanderDir:[1,0],wanderTimer:3,swingT:0,
-  _greeted:false,_distracted:0,_slapTimer:0, // apple distraction timer
+  _greeted:false,_distracted:0,_slapTimer:0,_eating:0, // apple distraction timer
+  _smartGoal:null,_smartGoalTimer:0,_lastPlayerSeenTime:0,_searchTimer:0,
+  _flankTimer:0, // periodically flank instead of direct chase
   update(dt){
     if(this.floor!==currentFloor)return;
+    // Decay wind boost from CloudyCopter
+    if(this._windBoost>0){this._windBoost=Math.max(0,this._windBoost-dt*0.05);if(this._windBoost<=0)this._windBoost=0;}
     // Ruler slap animation — Baldi stops and slaps before chasing
     if(this._slapTimer>0){
       this._slapTimer-=dt;
@@ -1809,56 +2487,225 @@ function makeBaldi(){return{
         }
         return;
       }
-      if(this.state==='wander'){wanderUpdate(this,dt,1.0);return;}
+      if(this.state==='wander'){_smartWander(this,dt,1.0,'patrol-notebooks');return;}
     }
-    if(this.state==='wander'){wanderUpdate(this,dt,1.0);return;}
-    if(this.stepsLeft<=0){this.stepsLeft=4;this.stepDist=0;}
+
+    // ═══ SMART BALDI AI v2.0 ═══
+    // Track if Baldi can see the player
+    const distToPlayer=Math.hypot(player.x-this.x,player.y-this.y);
+    const canSeePlayer=distToPlayer<16&&_hasLOS(this.x,this.y,player.x,player.y)&&!player.inLocker;
+    if(canSeePlayer){
+      _playerLastSeenX=player.x;_playerLastSeenY=player.y;
+      _playerLastSeenTime=performance.now()/1000;
+      this._lastPlayerSeenTime=performance.now()/1000;
+      // Share intel with other NPCs
+      _npcIntel.lastSeenX=player.x;_npcIntel.lastSeenY=player.y;
+      _npcIntel.lastSeenTime=performance.now()/1000;
+      _npcIntel.playerVelocity={x:_playerVX,y:_playerVY};
+    }
+    // Smart hearing — Baldi hears footsteps within radius when player is sprinting
+    if(!canSeePlayer&&distToPlayer<10&&_entitiesActive){
+      const playerSprinting=(keys['ShiftLeft']||keys['ShiftRight'])&&player.stamina>0.05;
+      if(playerSprinting&&Math.random()<0.15*dt){
+        // Heard something — update last known position roughly
+        const noise=2+Math.random()*3;
+        _playerLastSeenX=player.x+(Math.random()-.5)*noise;
+        _playerLastSeenY=player.y+(Math.random()-.5)*noise;
+        _playerLastSeenTime=performance.now()/1000;
+        this._lastPlayerSeenTime=performance.now()/1000;
+        if(this.notebooksHeard>=2&&this.state==='wander'){
+          // Investigate the sound
+          this.state='chase';this.stepsLeft=4;this.stepDist=0;this.pauseTimer=0;
+          this.pathTimer=0;this.nextCell=null;this._searchTimer=0;
+        }
+      }
+    }
+
+    if(this.state==='wander'){
+      // Smart wander: patrol toward uncollected notebooks and exits
+      if(canSeePlayer&&this.notebooksHeard>=2){
+        // Spotted the player while wandering — immediately switch to chase
+        this.state='chase';this.stepsLeft=4;this.stepDist=0;this.pauseTimer=0;
+        this.pathTimer=0;this.nextCell=null;this._searchTimer=0;
+        this._slapTimer=0.3;
+        SFX.baldiBeat();
+        return;
+      }
+      // If we recently saw the player, investigate their last known position
+      if(this._lastPlayerSeenTime>0&&performance.now()/1000-this._lastPlayerSeenTime<8&&this.notebooksHeard>=2){
+        _smartWander(this,dt,this.speed*0.8,'hunt-last-known');
+        this.angle=Math.atan2(_playerLastSeenY-this.y,_playerLastSeenX-this.x);
+        return;
+      }
+      // Strategic patrol: alternate between notebooks and exits
+      if(notebookCount<7&&Math.random()<0.6){
+        _smartWander(this,dt,1.0,'patrol-notebooks');
+      }else{
+        _smartWander(this,dt,1.0,'patrol-exits');
+      }
+      return;
+    }
+
+    // CHASE STATE — v2.0: Much smarter with ambush, door tactics, prediction
+    if(this.stepsLeft<=0){this.stepsLeft=6;this.stepDist=0;}
+
     // Chase nearest player (multiplayer support)
     let chaseTarget=player;
-    let distToPlayer=Math.hypot(player.x-this.x,player.y-this.y);
+    let chaseDist=distToPlayer;
     for(const id in _mpRemotePlayers){
       const rp=_mpRemotePlayers[id];
       if(rp._dead)continue;
       const d=Math.hypot(rp.x-this.x,rp.y-this.y);
-      if(d<distToPlayer){distToPlayer=d;chaseTarget=rp;}
+      if(d<chaseDist){chaseDist=d;chaseTarget=rp;}
     }
-    // When close enough, move directly at player (bypasses BFS tile-center snapping)
-    if(distToPlayer<1.2){
-      const dx=chaseTarget.x-this.x,dy=chaseTarget.y-this.y,d=distToPlayer||0.001;
+
+    // When close enough, move directly at player (bypasses pathfinding)
+    if(chaseDist<1.2){
+      const dx=chaseTarget.x-this.x,dy=chaseTarget.y-this.y,d=chaseDist||0.001;
       const mv=this.speed*dt;
       this.x+=dx/d*mv;this.y+=dy/d*mv;
       this.angle=Math.atan2(dy,dx);
-    } else {
-    this.pathTimer=Math.max(0,this.pathTimer-dt);
-    if(this.pathTimer<=0){this.nextCell=bfsNext(this.x,this.y,chaseTarget.x,chaseTarget.y);this.pathTimer=.35;}
-    if(this.nextCell){
-      const tx=this.nextCell[0]+.5,ty=this.nextCell[1]+.5;
-      const dx=tx-this.x,dy=ty-this.y,d=Math.sqrt(dx*dx+dy*dy);
-      const mv=this.speed*dt;
-      if(d<=mv){this.x=tx;this.y=ty;this.nextCell=null;this.pathTimer=0;this.stepDist+=d;}
-      else{this.x+=dx/d*mv;this.y+=dy/d*mv;this.stepDist+=mv;this.angle=Math.atan2(dy,dx);}
-      if(this.stepDist>=this.STEP_LEN){
-        this.stepDist-=this.STEP_LEN;this.stepsLeft--;
-        // Baldi opens doors as he chases (so he can path through them)
-        const bnx=Math.floor(this.x),bny=Math.floor(this.y);
-        for(let ddy=-1;ddy<=1;ddy++)for(let ddx=-1;ddx<=1;ddx++){
-          const t=MAP[bny+ddy]?.[bnx+ddx];
-          if(t===T.DOOR_H||t===T.DOOR_V){
-            const dk=`${bnx+ddx}_${bny+ddy}`;
-            if(!_openDoors.has(dk)){_openDoors.add(dk);triggerDoorAnim(bnx+ddx,bny+ddy,false);}
+    }else if(canSeePlayer){
+      // ═══ SMART CHASE v2.0: Prediction + Flanking + Ambush ═══
+      this._flankTimer=(this._flankTimer||0)-dt;
+      // Prediction: further ahead when angrier
+      let usePrediction=this.notebooksHeard>=3?2.5:1.5;
+      let chaseMode='direct'; // direct, flank, ambush
+
+      if(this._flankTimer<=0&&this.notebooksHeard>=3){
+        this._flankTimer=3+Math.random()*3;
+        const r=Math.random();
+        if(r<0.3){
+          chaseMode='flank';
+          usePrediction=3.5; // predict far ahead to cut off
+        }else if(r<0.45){
+          // AMBUSH: go to where the player ISN'T looking —
+          // position between player and the exit they're NOT heading toward
+          chaseMode='ambush';
+          const pred=_predictPlayerPos(4);
+          // Find exit the player is heading toward
+          let headingExit=null,headingD=Infinity;
+          for(const ex of activeExits){
+            const d=Math.hypot(ex.x+.5-pred.x,ex.y+.5-pred.y);
+            if(d<headingD){headingD=d;headingExit=ex;}
           }
-        }
-        if(this.stepsLeft<=0){
-          const n=this.notebooksHeard;
-          this.pauseTimer=n<=1?9999:n===2?1.8:n===3?1.2:.7;
-          if(n>=2){
-            const dist=Math.hypot(player.x-this.x,player.y-this.y);
-            const vol=Math.max(0.02,Math.min(0.35,0.4-dist*0.025));
-            playNoise(0.07,vol);playTone(140,'sawtooth',0.09,vol*.7);
+          if(headingExit){
+            // Go to a different exit — surprise them
+            const otherExits=activeExits.filter(e=>e!==headingExit&&!e.sealed);
+            if(otherExits.length>0){
+              const ambushExit=otherExits[Math.floor(Math.random()*otherExits.length)];
+              // Position near the other exit
+              for(let r2=1;r2<4;r2++){
+                for(const[dx2,dy2]of[[0,1],[0,-1],[1,0],[-1,0]]){
+                  const nx=ambushExit.x+dx2*r2,ny=ambushExit.y+dy2*r2;
+                  if(MAP[ny]&&MAP[ny][nx]===T.OPEN){
+                    this._ambushTarget={x:nx+.5,y:ny+.5};
+                    break;
+                  }
+                }
+                if(this._ambushTarget)break;
+              }
+            }
           }
+        }else{
+          chaseMode='direct';
         }
       }
+
+      if(chaseMode==='ambush'&&this._ambushTarget){
+        const ad=Math.hypot(this._ambushTarget.x-this.x,this._ambushTarget.y-this.y);
+        if(ad>1.5){
+          _smartPathTo(this,this._ambushTarget.x,this._ambushTarget.y,dt,0);
+        }else{
+          // Reached ambush position — wait and face player
+          this.angle=Math.atan2(player.y-this.y,player.x-this.x);
+          this._ambushTarget=null;
+        }
+      }else{
+        _smartPathTo(this,chaseTarget.x,chaseTarget.y,dt,usePrediction);
+      }
+      if(this.nextCell){
+        const tx=this.nextCell[0]+.5,ty=this.nextCell[1]+.5;
+        // Check if next cell is a closed door — open it first (like stepEntity does)
+        const ntx=this.nextCell[0],nty=this.nextCell[1];
+        const nTile=MAP[nty]?.[ntx];
+        if((nTile===T.DOOR_H||nTile===T.DOOR_V)&&!_openDoors.has(`${ntx}_${nty}`)){
+          _openDoors.add(`${ntx}_${nty}`);
+          triggerDoorAnim(ntx,nty,false);
+        }
+        const dx=tx-this.x,dy=ty-this.y,d=Math.sqrt(dx*dx+dy*dy);
+        const mv=this.speed*dt;
+        if(d<=mv){this.x=tx;this.y=ty;this.nextCell=null;this.pathTimer=0;this.stepDist+=d;}
+        else{this.x+=dx/d*mv;this.y+=dy/d*mv;this.stepDist+=mv;this.angle=Math.atan2(dy,dx);}
+      }
+    }else{
+      // Can't see player — go to last known position using A*
+      if(this._searchTimer===undefined)this._searchTimer=0;
+      this._searchTimer+=dt;
+      // Search duration increases with rage — angrier Baldi searches longer
+      const searchDuration=this.notebooksHeard>=5?18:this.notebooksHeard>=3?14:10;
+      if(this._searchTimer<searchDuration){
+        // Search near last known position, with expanding radius
+        const searchRadius=Math.min(5,this._searchTimer*0.5);
+        const sx=_playerLastSeenX+(Math.random()-.5)*searchRadius;
+        const sy=_playerLastSeenY+(Math.random()-.5)*searchRadius;
+        _smartPathTo(this,sx,sy,dt,0);
+        if(this.nextCell){
+          const tx=this.nextCell[0]+.5,ty=this.nextCell[1]+.5;
+          // Check if next cell is a closed door — open it first
+          const ntx=this.nextCell[0],nty=this.nextCell[1];
+          const nTile=MAP[nty]?.[ntx];
+          if((nTile===T.DOOR_H||nTile===T.DOOR_V)&&!_openDoors.has(`${ntx}_${nty}`)){
+            _openDoors.add(`${ntx}_${nty}`);
+            triggerDoorAnim(ntx,nty,false);
+          }
+          const dx=tx-this.x,dy=ty-this.y,d=Math.sqrt(dx*dx+dy*dy);
+          const mv=this.speed*dt;
+          if(d<=mv){this.x=tx;this.y=ty;this.nextCell=null;this.pathTimer=0;}
+          else{this.x+=dx/d*mv;this.y+=dy/d*mv;this.angle=Math.atan2(dy,dx);}
+        }
+      }else{
+        // Give up searching, go back to smart wandering
+        this.state='wander';this._searchTimer=0;
+      }
     }
+
+    // Step counter for ruler slap sounds + door tactics
+    if(this.stepDist>=this.STEP_LEN){
+      this.stepDist-=this.STEP_LEN;this.stepsLeft--;
+      // Baldi opens doors as he chases
+      const bnx=Math.floor(this.x),bny=Math.floor(this.y);
+      for(let ddy=-1;ddy<=1;ddy++)for(let ddx=-1;ddx<=1;ddx++){
+        const t=MAP[bny+ddy]?.[bnx+ddx];
+        if(t===T.DOOR_H||t===T.DOOR_V){
+          const dk=`${bnx+ddx}_${bny+ddy}`;
+          if(!_openDoors.has(dk)){_openDoors.add(dk);triggerDoorAnim(bnx+ddx,bny+ddy,false);}
+        }
+      }
+      // SMART: Close doors BEHIND Baldi when chasing to slow the player
+      // Only when player is behind Baldi (further from where Baldi came from)
+      if(this.state==='chase'&&this.notebooksHeard>=3&&Math.random()<0.35){
+        // Check tiles behind Baldi (opposite of facing direction)
+        const behindX=bnx-Math.round(Math.cos(this.angle));
+        const behindY=bny-Math.round(Math.sin(this.angle));
+        const bt=MAP[behindY]?.[behindX];
+        if((bt===T.DOOR_H||bt===T.DOOR_V)&&_openDoors.has(`${behindX}_${behindY}`)){
+          // Close the door behind — player has to open it again!
+          _openDoors.delete(`${behindX}_${behindY}`);
+          _startDoorClose(behindX,behindY);
+        }
+      }
+      if(this.stepsLeft<=0){
+        const n=this.notebooksHeard;
+        // SMART: Much shorter pauses — Baldi is relentless
+        // Rages faster — each notebook makes him angrier
+        this.pauseTimer=n<=1?5:n===2?1.0:n===3?0.5:n===4?0.3:n>=5?0.15:0.35;
+        if(n>=2){
+          const dist=Math.hypot(player.x-this.x,player.y-this.y);
+          const vol=Math.max(0.02,Math.min(0.35,0.4-dist*0.025));
+          playNoise(0.07,vol);playTone(140,'sawtooth',0.09,vol*.7);
+        }
+      }
     }
   },
   onNotebook(){
@@ -1890,7 +2737,8 @@ function makeBaldi(){return{
     }
     this.state='chase';this.stepsLeft=4;
     this.stepDist=0;this.pauseTimer=0;this.pathTimer=0;this.nextCell=null;
-    this.speed=BSPD0+this.notebooksHeard*.35;
+    this.speed=BSPD0+this.notebooksHeard*.35+(this._windBoost||0);
+    // Note: wind boost decay is handled in the update() loop where dt is available
   },
   catchPlayer(){if(this._eating>0)return;if(endlessMode&&currentEvent?.name!=='🙈 Hide and Seek!'&&this.notebooksHeard<2)return;if(this.notebooksHeard<2||this.pauseTimer>0||this._rulerBroken)return;if(!player.inLocker)triggerJumpscare('Baldi');},
   draw(ctx,sw,sh){
@@ -2068,8 +2916,9 @@ function makePlaytime(){return{
   speed:2.1,pathTimer:0,nextCell:null,
   wanderDir:[1,0],wanderTimer:2,jumpPhase:0,
   roping:false,ropeCut:false,jumpsDone:0,jumpsRequired:5,jumpCooldown:0,
-  cooldown:0,COOLDOWN:30,sad:false,RADIUS:7,_sadTimer:0,
+  cooldown:0,COOLDOWN:30,sad:false,RADIUS:8,_sadTimer:0, // RADIUS 7→8: larger detection
   _wanderGoal:null,_wanderGoalTimer:0,
+  _huntMode:false,_huntTimer:0,
   _pickWanderGoal(){
     for(let attempts=0;attempts<30;attempts++){
       const gx=1+Math.floor(Math.random()*(MW-2));
@@ -2081,8 +2930,9 @@ function makePlaytime(){return{
     if(this.floor!==currentFloor){this.roping=false;return;}
     this.jumpPhase+=dt*4;
     this.jumpCooldown=Math.max(0,this.jumpCooldown-dt);
+    this._huntTimer=Math.max(0,(this._huntTimer||0)-dt);
     if(this._sadTimer>0){this._sadTimer-=dt;if(this._sadTimer<=0)this.sad=false;}
-    if(this.cooldown>0){this.cooldown-=dt;if(this.cooldown<=0){this.ropeCut=false;}wanderUpdate(this,dt,0.7);return;}
+    if(this.cooldown>0){this.cooldown-=dt;if(this.cooldown<=0){this.ropeCut=false;this._huntMode=false;}wanderUpdate(this,dt,0.7);return;}
     if(this.roping){
       // movement is blocked directly in movePlayer while roping=true
       if((keys['Space']||keys['KeyE'])&&this.jumpCooldown<=0&&!_mpChatOpen){
@@ -2097,26 +2947,57 @@ function makePlaytime(){return{
     }
     const dist=Math.hypot(player.x-this.x,player.y-this.y);
     if(dist<this.RADIUS){
+      this._huntMode=true;this._huntTimer=10; // stay in hunt mode for 10s after losing player
+      // Playtime shares intel — update last known player position
+      _npcIntel.lastSeenX=player.x;_npcIntel.lastSeenY=player.y;
+      _npcIntel.lastSeenTime=performance.now()/1000;
+      _npcIntel.alertLevel=Math.min(1,_npcIntel.alertLevel+0.3);
       this.pathTimer=Math.max(0,this.pathTimer-dt);
-      if(this.pathTimer<=0){this.nextCell=bfsNext(this.x,this.y,player.x,player.y);this.pathTimer=.5;}
+      if(this.pathTimer<=0){
+        // Use prediction when chasing
+        const predSec=dist<5?1.0:0.5;
+        _smartPathTo(this,player.x,player.y,dt,predSec);
+        this.pathTimer=.3;
+      }
       stepEntity(this,dt,this.speed);
       if(Math.hypot(player.x-this.x,player.y-this.y)<.7&&!player.inLocker){
         this.roping=true;this.jumpsDone=0;this.jumpCooldown=.5;this.ropeCut=false;
         showRopeHUD();showMsg('Playtime: "Let\'s jump rope! 🎀"',2000);
       }
+    }else if(this._huntMode&&this._huntTimer>0){
+      // Hunt mode: use NPC intel to chase toward player's last known position
+      const intelAge=performance.now()/1000-_npcIntel.lastSeenTime;
+      if(intelAge<5){
+        this.pathTimer=Math.max(0,this.pathTimer-dt);
+        if(this.pathTimer<=0){
+          this.nextCell=astarNext(this.x,this.y,_npcIntel.lastSeenX,_npcIntel.lastSeenY);
+          this.pathTimer=0.4;
+        }
+        stepEntity(this,dt,this.speed*0.9);
+      }else{
+        this._huntMode=false;
+      }
     }else{
-      // BFS-based wander through hallways (like Principal)
+      // BFS-based wander through hallways — but patrol near notebooks when possible
       this._wanderGoalTimer=Math.max(0,this._wanderGoalTimer-dt);
       if(!this._wanderGoal||this._wanderGoalTimer<=0){
-        this._pickWanderGoal();
-        this._wanderGoalTimer=6+Math.random()*5;
+        // 40% chance to patrol near an uncollected notebook (smarter wandering)
+        if(Math.random()<0.4){
+          const uncollected=notebooks.filter(n=>!n.collected);
+          if(uncollected.length>0){
+            const nb=uncollected[Math.floor(Math.random()*uncollected.length)];
+            this._wanderGoal=[Math.floor(nb.x),Math.floor(nb.y)];
+          }
+        }
+        if(!this._wanderGoal)this._pickWanderGoal();
+        this._wanderGoalTimer=4+Math.random()*4;
       }
       if(this._wanderGoal){
         if(Math.hypot(this.x-(this._wanderGoal[0]+0.5),this.y-(this._wanderGoal[1]+0.5))<0.6){
           this._wanderGoal=null;
         }else{
           this.pathTimer=Math.max(0,this.pathTimer-dt);
-          if(this.pathTimer<=0){this.nextCell=bfsNext(this.x,this.y,this._wanderGoal[0]+0.5,this._wanderGoal[1]+0.5);this.pathTimer=0.5;}
+          if(this.pathTimer<=0){this.nextCell=astarNext(this.x,this.y,this._wanderGoal[0]+0.5,this._wanderGoal[1]+0.5);this.pathTimer=0.4;}
           stepEntity(this,dt,this.speed*0.8);
         }
       }
@@ -2303,6 +3184,7 @@ function makePrincipal(){return{
   _wanderGoal:null,_wanderGoalTimer:0,
   // Rule enforcement
   _chasing:false,_chaseRule:'',_witnessTimer:0,_chasingBully:false,
+  _patrolMode:'halls', // halls, notebooks, exits — smarter patrol patterns
   _pickWanderGoal(){
     // Pick a random open tile anywhere on the map
     for(let attempts=0;attempts<30;attempts++){
@@ -2330,8 +3212,8 @@ function makePrincipal(){return{
       if(bully._detainedTimer>0){this._chasingBully=false;return;}
       this.pathTimer=Math.max(0,this.pathTimer-dt);
       if(this.pathTimer<=0){
-        this.nextCell=bfsNext(this.x,this.y,bully.x,bully.y);
-        this.pathTimer=0.35;
+        this.nextCell=astarNext(this.x,this.y,bully.x,bully.y);
+        this.pathTimer=0.3;
       }
       stepEntity(this,dt,this.speed*1.1);
       if(Math.hypot(this.x-bully.x,this.y-bully.y)<1.0){
@@ -2363,6 +3245,10 @@ function makePrincipal(){return{
           this._chasing=true;
           this._chaseRule=rule;
           this._witnessTimer=0;
+          // Principal shares intel — update last known player position
+          _npcIntel.lastSeenX=player.x;_npcIntel.lastSeenY=player.y;
+          _npcIntel.lastSeenTime=performance.now()/1000;
+          _npcIntel.alertLevel=Math.min(1,_npcIntel.alertLevel+0.2);
           showMsg(`👔 Principal spotted you! "${rule}"`,2500);
         }
       } else {
@@ -2370,14 +3256,20 @@ function makePrincipal(){return{
       }
     }
 
-    // ── Chase player ──
+    // ── Chase player — smarter with prediction ──
     if(this._chasing&&this.detainCooldown<=0){
       this.pathTimer=Math.max(0,this.pathTimer-dt);
       if(this.pathTimer<=0){
-        this.nextCell=bfsNext(this.x,this.y,player.x,player.y);
-        this.pathTimer=0.35;
+        // Use prediction to catch sprinting players
+        const predSec=1.5;
+        const pred=_predictPlayerPos(predSec);
+        // Only use prediction if it's passable
+        const tx=!isWall(pred.x,pred.y)?pred.x:player.x;
+        const ty=!isWall(pred.x,pred.y)?pred.y:player.y;
+        this.nextCell=astarNext(this.x,this.y,tx,ty);
+        this.pathTimer=0.25;
       }
-      stepEntity(this,dt,this.speed*1.25);
+      stepEntity(this,dt,this.speed*1.3);
       if(Math.hypot(player.x-this.x,player.y-this.y)<0.8&&!player.inLocker){
         triggerDetention(15,`Principal: "${this._chaseRule} DETENTION!"`);
         this.detainCooldown=25;
@@ -2391,10 +3283,32 @@ function makePrincipal(){return{
     }
 
     // ── Organic hall patrol via BFS to random destinations ──
+    // Smarter patrol: alternate between halls, notebooks, and exits
     this._wanderGoalTimer=Math.max(0,this._wanderGoalTimer-dt);
     if(!this._wanderGoal||this._wanderGoalTimer<=0){
-      this._pickWanderGoal();
-      this._wanderGoalTimer=8+Math.random()*6;
+      // Use NPC intel to patrol strategically
+      const r=Math.random();
+      if(r<0.3&&notebooks.filter(n=>!n.collected).length>0){
+        // Patrol near notebooks — catch rule-breakers at collection spots
+        const uncollected=notebooks.filter(n=>!n.collected);
+        const nb=uncollected[Math.floor(Math.random()*uncollected.length)];
+        this._wanderGoal=[Math.floor(nb.x),Math.floor(nb.y)];
+        this._patrolMode='notebooks';
+      }else if(r<0.5&&activeExits.length>0){
+        // Patrol near exits — catch runners trying to escape
+        const ex=activeExits.filter(e=>!e.sealed);
+        if(ex.length>0){
+          const e=ex[Math.floor(Math.random()*ex.length)];
+          this._wanderGoal=[e.x,e.y];
+          this._patrolMode='exits';
+        }
+      }else if(_npcIntel.alertLevel>0.3){
+        // High alert: move toward player's last known position
+        this._wanderGoal=[Math.floor(_npcIntel.lastSeenX),Math.floor(_npcIntel.lastSeenY)];
+        this._patrolMode='halls';
+      }
+      if(!this._wanderGoal)this._pickWanderGoal();
+      this._wanderGoalTimer=5+Math.random()*5;
     }
     if(this._wanderGoal){
       if(Math.hypot(this.x-(this._wanderGoal[0]+0.5),this.y-(this._wanderGoal[1]+0.5))<0.6){
@@ -2402,10 +3316,10 @@ function makePrincipal(){return{
       }
       this.pathTimer=Math.max(0,this.pathTimer-dt);
       if(this.pathTimer<=0){
-        this.nextCell=bfsNext(this.x,this.y,this._wanderGoal[0]+0.5,this._wanderGoal[1]+0.5);
-        this.pathTimer=0.5;
+        this.nextCell=astarNext(this.x,this.y,this._wanderGoal[0]+0.5,this._wanderGoal[1]+0.5);
+        this.pathTimer=0.4;
       }
-      stepEntity(this,dt,this.speed*0.75);
+      stepEntity(this,dt,this.speed*0.8);
     }
   },
   catchPlayer(){},
@@ -2602,34 +3516,93 @@ function makeGottaSweep(){return{
 };}
 
 function makeArtsAndCrafters(){return{
-  id:'arts',x:4,y:19.5,angle:0,floor:0,timer:0,angry:false,cd:18,
+  id:'arts',x:4,y:19.5,angle:0,floor:0,timer:0,angry:false,cd:15, // cd 18→15: triggers more often
   wanderDir:[1,0],wanderTimer:0,
+  _stalkMode:false,_stalkTimer:0,
   update(dt){
     if(this.floor!==currentFloor)return;
     this.timer+=dt;
+    this._stalkTimer=Math.max(0,(this._stalkTimer||0)-dt);
     const dist=Math.hypot(player.x-this.x,player.y-this.y);
     this.angry=dist<6;
+    // Stalk mode: when player has many notebooks, actively move closer
+    if(notebookCount>=4&&!this._stalkMode&&this._stalkTimer<=0){
+      this._stalkMode=true;
+      this._stalkTimer=20; // stalk for 20s then go passive
+    }
     if(this.timer>=this.cd&&dist<10){
       const b=chars.find(c=>c.id==='baldi');
       if(b){
-        const allExits=[...activeExits];
-        const target=allExits.length>0
-          ?allExits[Math.floor(Math.random()*allExits.length)]
-          :{x:18,y:0};
-        // Find nearest open tile adjacent to the exit (exits are on border walls)
-        const ex=target.x,ey=target.y;
-        const dirs=[[0,1],[0,-1],[1,0],[-1,0],[0,2],[0,-2],[2,0],[-2,0]];
-        let placed=false;
-        for(const [dx,dy] of dirs){
-          const nx=ex+dx,ny=ey+dy;
-          if(MAP[ny]&&MAP[ny][nx]===T.OPEN){b.x=nx+0.5;b.y=ny+0.5;placed=true;break;}
+        // SMART v2.0: Teleport Baldi based on player's predicted exit strategy
+        // If player is near an exit, teleport Baldi to a DIFFERENT exit to trap them
+        const pred=_predictPlayerPos(3);
+        let bestExit=null,bestD=Infinity;
+        for(const ex of activeExits){
+          if(ex.sealed)continue;
+          const d=Math.hypot(ex.x-pred.x,ex.y-pred.y);
+          if(d<bestD){bestD=d;bestExit=ex;}
         }
-        if(!placed){b.x=18.5;b.y=16.5;} // absolute fallback: centre hallway
-        b.state='chase';b.speed+=.15;
+        // If we have intel that player is near a specific exit, trap them
+        let target=bestExit||activeExits[0]||{x:18,y:0};
+        if(_npcIntel.playerNearExit){
+          // Player is near an exit — teleport Baldi to the OPPOSITE side
+          const nearExit=_npcIntel.playerNearExit;
+          let farthestExit=null,farthestD=0;
+          for(const ex of activeExits){
+            if(ex.sealed)continue;
+            const d=Math.hypot(ex.x-nearExit.x,ex.y-nearExit.y);
+            if(d>farthestD){farthestD=d;farthestExit=ex;}
+          }
+          if(farthestExit)target=farthestExit;
+          // But also put Baldi between player and their nearest exit
+          const midX=(player.x+target.x)/2;
+          const midY=(player.y+target.y)/2;
+          const mx=Math.max(1,Math.min(MW-2,Math.floor(midX)));
+          const my=Math.max(1,Math.min(MH-2,Math.floor(midY)));
+          // Try to place Baldi at the midpoint — cutting off both routes
+          for(let r=0;r<4;r++){
+            for(const[dx,dy]of[[0,0],[0,1],[0,-1],[1,0],[-1,0]]){
+              const nx=mx+dx*r,ny=my+dy*r;
+              if(MAP[ny]&&MAP[ny][nx]===T.OPEN){
+                b.x=nx+0.5;b.y=ny+0.5;r=999;break;
+              }
+            }
+          }
+        }else{
+          const ex=target.x,ey=target.y;
+          const dirs=[[0,1],[0,-1],[1,0],[-1,0],[0,2],[0,-2],[2,0],[-2,0]];
+          let placed=false;
+          for(const [dx,dy] of dirs){
+            const nx=ex+dx,ny=ey+dy;
+            if(MAP[ny]&&MAP[ny][nx]===T.OPEN){b.x=nx+0.5;b.y=ny+0.5;placed=true;break;}
+          }
+          if(!placed){b.x=18.5;b.y=16.5;}
+        }
+        b.state='chase';b.speed+=.2; // slightly bigger speed boost
+        // Make Baldi face toward the player immediately
+        b.angle=Math.atan2(player.y-b.y,player.x-b.x);
+        b.pathTimer=0;b.nextCell=null;
+        // Alert all NPCs
+        _npcIntel.alertLevel=1.0;
       }
-      showMsg('⚠️ Arts and Crafters teleported Baldi to an exit!',2500);this.timer=0;
+      showMsg('⚠️ Arts and Crafters teleported Baldi to cut off your escape!',2500);this.timer=0;
     }
-    wanderUpdate(this,dt,0.6);
+    // Smarter movement: stalk near player when in stalk mode
+    if(this._stalkMode&&this._stalkTimer>0){
+      this.pathTimer=Math.max(0,(this.pathTimer||0)-dt);
+      if(this.pathTimer<=0){
+        // Move toward a position that's near the player but not too close
+        const angle=Math.random()*Math.PI*2;
+        const targetX=player.x+Math.cos(angle)*8;
+        const targetY=player.y+Math.sin(angle)*8;
+        this.nextCell=astarNext(this.x,this.y,targetX,targetY);
+        this.pathTimer=0.6;
+      }
+      if(this.nextCell)stepEntity(this,dt,1.2);
+      if(this._stalkTimer<=0)this._stalkMode=false;
+    }else{
+      wanderUpdate(this,dt,0.6);
+    }
   },
   catchPlayer(){},
   draw(ctx,sw,sh){
@@ -2998,29 +3971,133 @@ function hidePompTimer(){
   _pompTimerEl.style.background='rgba(180,0,180,0.9)'; // reset color for next use
 }
 // IT — spooky entity, becomes visible only when Baldi is nearby
+// v2.0: Smarter flanking, teleport ambush, uses NPC intel, coordinated with Baldi
 function makeIT(){return{
   id:'it',x:43,y:5,angle:0,floor:0,
-  speed:2.0,pathTimer:0,nextCell:null,
+  speed:2.5,pathTimer:0,nextCell:null,
   wanderDir:[1,0],wanderTimer:0,
   visible:false,visTimer:0,
+  _smartGoal:null,_smartGoalTimer:0,_ambushTimer:0,_phaseTimer:0,
+  _teleportCD:0,_lastFlankSide:1,_cornerCutTimer:0,
   update(dt){
     if(this.floor!==currentFloor)return;
     const baldi=chars.find(c=>c.id==='baldi');
     const baldiNear=baldi&&Math.hypot(baldi.x-player.x,baldi.y-player.y)<8;
     this.visTimer=Math.max(0,this.visTimer-dt);
+    this._teleportCD=Math.max(0,(this._teleportCD||0)-dt);
     if(baldiNear||notebookCount>=5){this.visible=true;this.visTimer=1.5;}
     else if(this.visTimer<=0)this.visible=false;
     // Hide in blue locker = IT loses you completely
     if(player.inLocker){this.visible=false;this.visTimer=0;wanderUpdate(this,dt,0.4);return;}
+    // Use NPC intel to predict where player is going (defined here so both visible/invisible branches can use it)
+    const intelAge=performance.now()/1000-_npcIntel.lastSeenTime;
+    const hasFreshIntel=intelAge<5;
+
     if(this.visible){
       const dist=Math.hypot(player.x-this.x,player.y-this.y);
-      if(dist<10){
-        this.pathTimer=Math.max(0,this.pathTimer-dt);
-        if(this.pathTimer<=0){this.nextCell=bfsNext(this.x,this.y,player.x,player.y);this.pathTimer=.6;}
-        stepEntity(this,dt,this.speed);
-      }else wanderUpdate(this,dt,0.5);
-      // catch handled in game loop only — no duplicate here
-    }else wanderUpdate(this,dt,0.4);
+      // ═══ SMART IT AI v2.0 ═══
+      this._phaseTimer=(this._phaseTimer||0)+dt;
+
+      if(dist<5){
+        // Close range — rush directly with A* + prediction
+        const predictSec=dist<3?2.0:1.5;
+        _smartPathTo(this,player.x,player.y,dt,predictSec);
+        stepEntity(this,dt,this.speed*1.4); // even faster when close
+        this.angle=Math.atan2(player.y-this.y,player.x-this.x);
+
+        // TELEPORT AMBUSH: When very close but can't reach player (blocked by walls),
+        // occasionally teleport to the other side of the player
+        if(dist>2&&dist<5&&this._teleportCD<=0&&Math.random()<0.02){
+          // Check if we're stuck (not moving much)
+          if(!this._lastTPx){this._lastTPx=this.x;this._lastTPy=this.y;this._lastTPt=0;}
+          this._lastTPt=(this._lastTPt||0)+dt;
+          if(this._lastTPt>2){
+            const moved=Math.hypot(this.x-this._lastTPx,this.y-this._lastTPy);
+            if(moved<1){
+              // Stuck — teleport to cut off player
+              const pred=_predictPlayerPos(2);
+              const tx=Math.max(1,Math.min(MW-2,Math.floor(pred.x)));
+              const ty=Math.max(1,Math.min(MH-2,Math.floor(pred.y)));
+              for(let r=1;r<4;r++){
+                for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){
+                  const nx=tx+dx*r,ny=ty+dy*r;
+                  if(MAP[ny]&&MAP[ny][nx]===T.OPEN){
+                    this.x=nx+.5;this.y=ny+.5;
+                    this._teleportCD=30; // long cooldown
+                    this.nextCell=null;this.pathTimer=0;
+                    showMsg('👻 IT phased through reality!',1500);
+                    break;
+                  }
+                }
+                if(this._teleportCD>25)break;
+              }
+            }
+            this._lastTPx=this.x;this._lastTPy=this.y;this._lastTPt=0;
+          }
+        }
+      }else if(dist<12){
+        // Medium range — smarter flanking with corner-cutting
+        this._ambushTimer=(this._ambushTimer||0)-dt;
+        this._cornerCutTimer=(this._cornerCutTimer||0)+dt;
+
+        if(this._ambushTimer<=0){
+          this._ambushTimer=3+Math.random()*3; // more frequent tactics
+          const r=Math.random();
+          if(r<0.35){
+            // Flank from the side player isn't watching
+            this._lastFlankSide*=-1; // alternate sides
+            _smartWander(this,dt,this.speed*1.1,'flank');
+          }else if(r<0.55&&hasFreshIntel){
+            // Use NPC intel to cut toward player's predicted exit
+            if(_npcIntel.playerNearExit){
+              const exitOppX=player.x+(_npcIntel.playerNearExit.x-player.x)*0.6;
+              const exitOppY=player.y+(_npcIntel.playerNearExit.y-player.y)*0.6;
+              const clampedX=Math.max(1,Math.min(MW-2,exitOppX));
+              const clampedY=Math.max(1,Math.min(MH-2,exitOppY));
+              this.pathTimer=0;this.nextCell=null;
+              _smartPathTo(this,clampedX,clampedY,dt,0);
+              stepEntity(this,dt,this.speed*1.1);
+            }else{
+              _smartPathTo(this,player.x,player.y,dt,2.5);
+              stepEntity(this,dt,this.speed);
+            }
+          }else{
+            _smartPathTo(this,player.x,player.y,dt,2.0);
+            stepEntity(this,dt,this.speed);
+          }
+        }else{
+          // Continue current pursuit with prediction
+          _smartPathTo(this,player.x,player.y,dt,1.5);
+          stepEntity(this,dt,this.speed);
+        }
+        this.angle=Math.atan2(player.y-this.y,player.x-this.x);
+      }else{
+        // Far away — strategically position near exits or use smart wander
+        // If player is near an exit, head there to cut them off
+        if(_npcIntel.playerNearExit&&Math.random()<0.5){
+          const ex=_npcIntel.playerNearExit;
+          _smartPathTo(this,ex.x+.5,ex.y+.5,dt,0);
+          stepEntity(this,dt,this.speed*0.8);
+        }else if(Math.random()<0.4){
+          _smartWander(this,dt,this.speed*0.7,'flank');
+        }else{
+          _smartWander(this,dt,this.speed*0.5,'patrol-exits');
+        }
+      }
+      // Adaptive speed — gets faster the more notebooks you collect
+      this.speed=2.5+notebookCount*0.18;
+    }else{
+      // When invisible, use NPC intel to position strategically
+      if(hasFreshIntel&&intelAge<3){
+        // Move toward player's last known position from intel
+        _smartPathTo(this,_npcIntel.lastSeenX,_npcIntel.lastSeenY,dt,0);
+        stepEntity(this,dt,0.7);
+      }else if(notebookCount>=3){
+        _smartWander(this,dt,0.6,'patrol-notebooks');
+      }else{
+        wanderUpdate(this,dt,0.4);
+      }
+    }
   },
   catchPlayer(){},
   draw(ctx,sw,sh){
@@ -3355,21 +4432,48 @@ function makeSecondPrize(){return{
 function makeCloudyCopter(){return{
   id:'cloudy',x:14,y:24,angle:0,floor:0,
   speed:2.2,wanderDir:[1,0],wanderTimer:0,spinT:0,
+  _assistMode:false,
   update(dt){
     if(this.floor!==currentFloor)return;
     this.spinT+=dt*8;
-    wanderUpdate(this,dt,1.5);
+    const b=chars.find(c=>c.id==='baldi');
+    // Assist mode: when Baldi is chasing, position near the player to blow them toward Baldi
+    if(b&&b.state==='chase'&&b.notebooksHeard>=2){
+      this._assistMode=true;
+    }else{
+      this._assistMode=false;
+    }
+    if(this._assistMode){
+      // Move toward a position between player and Baldi's path
+      const midX=(player.x+b.x)/2;
+      const midY=(player.y+b.y)/2;
+      this.pathTimer=Math.max(0,(this.pathTimer||0)-dt);
+      if(this.pathTimer<=0){
+        this.nextCell=astarNext(this.x,this.y,midX,midY);
+        this.pathTimer=0.5;
+      }
+      if(this.nextCell)stepEntity(this,dt,2.0);
+      else wanderUpdate(this,dt,1.5);
+    }else{
+      wanderUpdate(this,dt,1.5);
+    }
     const dist=Math.hypot(player.x-this.x,player.y-this.y);
     if(dist<3.5&&!player.inLocker){
-      // Blow player away
-      const ang=Math.atan2(player.y-this.y,player.x-this.x);
+      // SMART: Blow player TOWARD Baldi if Baldi is chasing, otherwise away
+      let blowAngle;
+      if(b&&b.state==='chase'&&Math.hypot(b.x-this.x,b.y-this.y)<14){
+        // Blow toward Baldi — calculate angle from player toward Baldi
+        blowAngle=Math.atan2(b.y-player.y,b.x-player.x);
+      }else{
+        // Default: blow away from Cloudy
+        blowAngle=Math.atan2(player.y-this.y,player.x-this.x);
+      }
       const force=(3.5-dist)/3.5*5*dt;
-      const pnx=player.x+Math.cos(ang)*force,pny=player.y+Math.sin(ang)*force;
+      const pnx=player.x+Math.cos(blowAngle)*force,pny=player.y+Math.sin(blowAngle)*force;
       if(!isWall(pnx+.3,player.y)&&!isWall(pnx-.3,player.y))player.x=Math.max(.5,Math.min(MW-.5,pnx));
       if(!isWall(player.x,pny+.3)&&!isWall(player.x,pny-.3))player.y=Math.max(.5,Math.min(MH-.5,pny));
     }
     // Being near Baldi makes him faster
-    const b=chars.find(c=>c.id==='baldi');
     if(b&&Math.hypot(b.x-this.x,b.y-this.y)<2.5&&b.state==='chase'){
       b._windBoost=0.3;
     }
@@ -3727,6 +4831,15 @@ const EVENTS=[
       if(b){b.state='wander';b.speed=BSPD0;b.notebooksHeard=0;b.pauseTimer=3;}
       showMsg('😊 Baldi: "Good game! That was fun!" He goes back to wandering...',3000);
     }
+  },
+  {
+    name:'🎮 Microgame Mayhem!',duration:0,
+    apply(){
+      // Fire a single WarioWare-style microgame popup.
+      // Reward/penalty handled by the microgame system itself.
+      if(typeof triggerSingleMicrogame==='function')triggerSingleMicrogame();
+    },
+    remove(){}
   },
 ];
 let currentEvent=null,eventTimer=0,eventInterval=null;
@@ -5562,6 +6675,9 @@ function drawJumpscareFace(t){
   }
 }
 function triggerJumpscare(name){
+  // If microgame boss fight is active, skip the jumpscare animation
+  // and route to boss-fight lose.
+  if(window._mgBossActive&&typeof _mgEndBossFight==='function'){_mgEndBossFight(false);return;}
   if(jsActive)return;jsActive=true;gameRunning=false;jsT=0;
   if(_mpConnected) _mpOnCaught();
   SFX.jumpscare();
@@ -5634,8 +6750,8 @@ function relockPointer(){
 document.addEventListener('pointerlockchange',()=>{
   const locked=document.pointerLockElement===document.getElementById('game');
   _ptrLockFailed=false;
-  // Don't show the relock overlay if chat is open — that's an intentional unlock
-  if(!locked&&gameRunning&&!gamePaused&&!storeOpen&&!_mpChatOpen){
+  // Don't show the relock overlay if chat is open or debug panel is open — intentional unlock
+  if(!locked&&gameRunning&&!gamePaused&&!storeOpen&&!_mpChatOpen&&!_debugOpen){
     document.getElementById('relock-overlay').style.display='flex';
     _applyMenuCursor();
   } else {
@@ -5645,13 +6761,13 @@ document.addEventListener('pointerlockchange',()=>{
 document.addEventListener('pointerlockerror',()=>{_ptrLockFailed=true;document.getElementById('relock-overlay').style.display='none';});
 // Click on canvas to relock (desktop)
 document.getElementById('rc').addEventListener('click',()=>{
-  if(gameRunning&&!storeOpen&&!_mpChatOpen&&document.pointerLockElement!==document.getElementById('game')){
+  if(gameRunning&&!storeOpen&&!_mpChatOpen&&!_debugOpen&&document.pointerLockElement!==document.getElementById('game')){
     relockPointer();
   }
 });
-// Any keydown while game running and not locked → try to relock (skip if chat open)
+// Any keydown while game running and not locked → try to relock (skip if chat/debug open)
 document.addEventListener('keydown',()=>{
-  if(gameRunning&&!gamePaused&&!_ptrLockFailed&&!_mpChatOpen&&document.pointerLockElement!==document.getElementById('game')){
+  if(gameRunning&&!gamePaused&&!_ptrLockFailed&&!_mpChatOpen&&!_debugOpen&&document.pointerLockElement!==document.getElementById('game')){
     relockPointer();
   }
 },{capture:true,passive:true});
@@ -5659,7 +6775,832 @@ document.addEventListener('keydown',()=>{
 // ─── RIGHT-CLICK BLOCK (like Neocities — view source only) ───
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
+// ─── SOUND TEST ───
+function openSoundTest(){
+  document.getElementById('sound-test-modal').style.display='flex';
+  if(AC.state==='suspended') AC.resume();
+}
+function closeSoundTest(){
+  document.getElementById('sound-test-modal').style.display='none';
+  stopAllMusic();
+}
 
+
+
+// ═══════════════════════════════════════════════════════════
+// SMART AI PLAYER — v2.0: A* pathfinding, threat prediction,
+// item management, stamina awareness, dodge behavior,
+// escape route planning, NPC coordination awareness
+// ═══════════════════════════════════════════════════════════
+let _aiActive=false;
+let _aiInterval=null;
+let _aiTarget=null;
+let _aiPath=null;
+let _aiPathTimer=0;
+let _aiState='idle'; // idle, goto_notebook, goto_exit, flee, evade, hide, open_door, interact, answer_quiz, dodge, loot
+let _aiSprintTimer=0;
+let _aiStuckTimer=0;
+let _aiLastPos={x:0,y:0};
+let _aiDoorRetry=0;
+let _aiFleePath=null;       // pre-computed escape path
+let _aiLastThreatUpdate=0;
+let _aiDodgeDir=0;          // -1 left, 0 none, 1 right
+let _aiDodgeTimer=0;
+let _aiHideTarget=null;     // {x,y} of best hiding spot
+let _aiPrevState='idle';    // state before interruption
+let _aiLootScan=0;          // timer for scanning nearby items
+let _aiBestItems=[];        // prioritized item list
+let _aiEscapePlan=null;     // pre-planned escape route
+let _aiDangerScore=0;       // 0-1 how dangerous current situation is
+let _aiStaminaReserve=0.3;  // don't sprint below this stamina
+let _aiNbCache=null;        // cached best notebook
+let _aiNbCacheTimer=0;      // cooldown for notebook search
+
+function _aiDist(ax,ay,bx,by){return Math.hypot(ax-bx,ay-by);}
+
+// ── A* pathfinding for player AI — door-aware! ──
+// Routes around closed doors instead of walking into them
+function _aiPathTo(tx,ty){
+  return astarNextDoorAware(player.x,player.y,tx,ty);
+}
+
+// ── BFS that paths around closed doors (for player AI reachability checks) ──
+function _aiBFSWithDoors(sx,sy,ex,ey){
+  return bfsNextDoorAware(sx,sy,ex,ey);
+}
+
+// ── Smart notebook finder — weighs danger + distance ──
+let _nbCacheResult=null,_nbCacheTick=0;
+function _aiFindBestNotebook(){
+  // Cache for 500ms to avoid target oscillation and reduce BFS cost
+  const now=performance.now();
+  if(_nbCacheResult&&now-_nbCacheTick<500&&(!_nbCacheResult.collected)){
+    return _nbCacheResult;
+  }
+  let best=null,bestScore=-Infinity;
+  const baldi=chars.find(c=>c.id==='baldi');
+  for(const nb of notebooks){
+    if(nb.collected)continue;
+    const dist=_aiDist(player.x,player.y,nb.x,nb.y);
+    // Can we even reach it?
+    const next=_aiBFSWithDoors(player.x,player.y,nb.x,nb.y);
+    if(!next)continue;
+    // Score: prefer closer notebooks, but avoid ones near Baldi
+    let dangerPenalty=0;
+    if(baldi&&_entitiesActive){
+      const baldiDist=_aiDist(baldi.x,baldi.y,nb.x,nb.y);
+      dangerPenalty=Math.max(0,8-baldiDist)*3; // heavily penalize notebooks near Baldi
+    }
+    // Very small randomness (was *3 which caused oscillation between targets)
+    const score=-dist-dangerPenalty+Math.random()*0.5;
+    if(score>bestScore){bestScore=score;best=nb;}
+  }
+  // Apply locked door penalty only to the best candidate (expensive check)
+  if(best){
+    const doorOnPath=_aiFindDoorOnPath(best.x,best.y);
+    if(doorOnPath&&doorOnPath.locked){
+      const tileType=MAP[doorOnPath.y]?.[doorOnPath.x];
+      if(!_aiHasKeyForDoor(tileType)){
+        // Try to find an alternative that doesn't need locked doors
+        const alt=_aiFindBestNotebookAvoidingLocked();
+        if(alt){_nbCacheResult=alt;_nbCacheTick=now;return alt;}
+        // No alt found — still return best (caller will handle locked-door case)
+      }
+    }
+  }
+  _nbCacheResult=best;
+  _nbCacheTick=now;
+  return best;
+}
+
+// ── Find best notebook that avoids locked doors we can't open ──
+function _aiFindBestNotebookAvoidingLocked(){
+  let best=null,bestScore=-Infinity;
+  const baldi=chars.find(c=>c.id==='baldi');
+  for(const nb of notebooks){
+    if(nb.collected)continue;
+    const dist=_aiDist(player.x,player.y,nb.x,nb.y);
+    const next=_aiBFSWithDoors(player.x,player.y,nb.x,nb.y);
+    if(!next)continue;
+    let dangerPenalty=0;
+    if(baldi&&_entitiesActive){
+      const baldiDist=_aiDist(baldi.x,baldi.y,nb.x,nb.y);
+      dangerPenalty=Math.max(0,8-baldiDist)*3;
+    }
+    const score=-dist-dangerPenalty+Math.random()*0.5;
+    if(score>bestScore){bestScore=score;best=nb;}
+  }
+  // Verify the best candidate doesn't require locked doors
+  if(best){
+    const doorOnPath=_aiFindDoorOnPath(best.x,best.y);
+    if(doorOnPath&&doorOnPath.locked){
+      const tileType=MAP[doorOnPath.y]?.[doorOnPath.x];
+      if(!_aiHasKeyForDoor(tileType)) return null; // no reachable notebooks without locked doors
+    }
+  }
+  return best;
+}
+
+// ── Find best exit considering danger ──
+function _aiFindBestExit(){
+  let best=null,bestScore=-Infinity;
+  const baldi=chars.find(c=>c.id==='baldi');
+  for(const e of activeExits){
+    if(e.sealed)continue;
+    const dist=_aiDist(player.x,player.y,e.x+.5,e.y+.5);
+    const next=astarNextDoorAware(player.x,player.y,e.x+.5,e.y+.5);
+    if(!next)continue;
+    // Prefer exits far from Baldi
+    let safetyBonus=0;
+    if(baldi&&_entitiesActive){
+      const baldiExitDist=_aiDist(baldi.x,baldi.y,e.x+.5,e.y+.5);
+      safetyBonus=baldiExitDist*2; // prefer exits Baldi is far from
+    }
+    const score=-dist+safetyBonus;
+    if(score>bestScore){bestScore=score;best=e;}
+  }
+  return best;
+}
+
+// ── Find nearest blue locker for hiding ──
+function _aiFindNearestLocker(){
+  let best=null,bestDist=Infinity;
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){
+    if(MAP[y][x]===T.LOCK_B){
+      const d=_aiDist(player.x,player.y,x+.5,y+.5);
+      // Must be reachable
+      if(d<bestDist&&d<12){
+        const next=astarNextDoorAware(player.x,player.y,x+.5,y+.5);
+        if(next){bestDist=d;best={x,y};}
+      }
+    }
+  }
+  return best;
+}
+
+// ── Get all current threats with full analysis ──
+function _aiGetThreats(){
+  const threats=[];
+  const now=performance.now()/1000;
+  for(const c of chars){
+    if(!_entitiesActive)continue;
+    const d=_aiDist(player.x,player.y,c.x,c.y);
+    if(c.id==='baldi'&&c.state==='chase'&&c.notebooksHeard>=2){
+      // Baldi is the primary threat — always track regardless of distance
+      const closing=(c.speed||2.8)>PSPEED; // is Baldi faster than player walk?
+      threats.push({type:'baldi',x:c.x,y:c.y,dist:d,state:c.state,speed:c.speed,closing,
+        urgency:closing?1.0:Math.max(0,1-d/16)});
+    }
+    if(c.id==='principal'&&c._chasing&&d<16){
+      threats.push({type:'principal',x:c.x,y:c.y,dist:d,urgency:Math.max(0,1-d/16)});
+    }
+    if(c.id==='playtime'&&d<8&&!c.cooldown){
+      threats.push({type:'playtime',x:c.x,y:c.y,dist:d,urgency:Math.max(0,1-d/8)*0.5});
+    }
+    if(c.id==='secondprize'&&(c.state==='charge'||c.state==='windup')&&d<10){
+      threats.push({type:'secondprize',x:c.x,y:c.y,dist:d,urgency:0.7});
+    }
+    if(c.id==='it'&&c.visible&&d<15){
+      threats.push({type:'it',x:c.x,y:c.y,dist:d,urgency:Math.max(0,1-d/15)*0.8});
+    }
+    if(c.id==='superintendent'&&player.detentionCount>=5&&d<15){
+      threats.push({type:'superintendent',x:c.x,y:c.y,dist:d,urgency:0.6});
+    }
+  }
+  return threats.sort((a,b)=>b.urgency-a.urgency);
+}
+
+// ── Calculate overall danger score (0=safe, 1=imminent death) ──
+function _aiCalcDanger(threats){
+  if(!threats.length)return 0;
+  let maxDanger=0;
+  for(const t of threats){
+    let d=t.urgency;
+    if(t.type==='baldi')d*=1.5; // Baldi is deadliest
+    if(t.dist<3)d=Math.min(1,d*2); // very close = extremely dangerous
+    maxDanger=Math.max(maxDanger,d);
+  }
+  return Math.min(1,maxDanger);
+}
+
+// ── Smart steering with wall avoidance ──
+function _aiSteerToward(tx,ty,dt){
+  const dx=tx-player.x,dy=ty-player.y;
+  const targetAng=Math.atan2(dy,dx);
+  let diff=targetAng-player.angle;
+  while(diff>Math.PI)diff-=2*Math.PI;
+  while(diff<-Math.PI)diff+=2*Math.PI;
+  // Adaptive turn speed — faster when danger is high
+  const turnSpeed=_aiDangerScore>0.5?6.0:4.0;
+  player.angle+=diff*Math.min(1,turnSpeed*dt);
+  const facing=Math.abs(diff)<0.5;
+  keys['KeyW']=facing;
+  keys['KeyS']=false;
+  keys['KeyA']=diff<-0.5;
+  keys['KeyD']=diff>0.5;
+}
+
+// ── Smart flee — pathfind AWAY from threats using A* escape route ──
+function _aiFleeFrom(threats,dt){
+  const primary=threats[0]; // most urgent threat
+  if(!primary)return;
+
+  const nbNeeded=loopMode?loopNbCount():7;
+  const allCollected=notebookCount>=nbNeeded;
+
+  // If we have a pre-computed escape path and it's still valid, use it
+  if(_aiFleePath){
+    // Check for doors along the escape path and open them
+    const doorOnPath=_aiFindDoorOnPath(_aiFleePath.x,_aiFleePath.y);
+    if(doorOnPath&&!doorOnPath.locked){
+      _aiOpenDoor(doorOnPath,dt);
+      keys['ShiftLeft']=player.stamina>_aiStaminaReserve;
+      return;
+    }
+    const next=astarNextDoorAware(player.x,player.y,_aiFleePath.x,_aiFleePath.y);
+    if(next){
+      _aiSteerToward(next[0]+.5,next[1]+.5,dt);
+      keys['ShiftLeft']=player.stamina>_aiStaminaReserve;
+      return;
+    }
+  }
+
+  // Compute best escape direction: find the safest point far from all threats
+  let bestTarget=null,bestSafety=-Infinity;
+
+  // Option 1: Run toward the safest exit — ONLY if all notebooks are collected
+  // (going to exits before all notebooks is against game rules — you can't exit anyway)
+  if(allCollected){
+    for(const e of activeExits){
+      if(e.sealed)continue;
+      let minThreatDist=Infinity;
+      for(const t of threats){
+        minThreatDist=Math.min(minThreatDist,_aiDist(t.x,t.y,e.x+.5,e.y+.5));
+      }
+      const myDist=_aiDist(player.x,player.y,e.x+.5,e.y+.5);
+      const safety=minThreatDist*2-myDist;
+      if(safety>bestSafety){bestSafety=safety;bestTarget={x:e.x+.5,y:e.y+.5};}
+    }
+  }
+
+  // Option 2: Find a blue locker if very close and danger is extreme
+  if(_aiDangerScore>0.7){
+    const locker=_aiFindNearestLocker();
+    if(locker&&_aiDist(player.x,player.y,locker.x+.5,locker.y+.5)<8){
+      const lockerSafety=20-_aiDist(player.x,player.y,locker.x+.5,locker.y+.5);
+      if(lockerSafety>bestSafety){bestSafety=lockerSafety;bestTarget={x:locker.x+.5,y:locker.y+.5};}
+    }
+  }
+
+  // Option 3: Find a safe hallway junction far from threats (better than just running opposite)
+  if(!bestTarget||bestSafety<2){
+    // Sample several hallway positions and pick the safest one
+    const candidates=[];
+    for(let sy=2;sy<MH-2;sy+=5){
+      for(let sx=2;sx<MW-2;sx+=5){
+        const t=MAP[sy]?.[sx];
+        if(t===T.OPEN||t===T.EXIT){
+          let minThreatDist=Infinity;
+          for(const th of threats){
+            minThreatDist=Math.min(minThreatDist,_aiDist(th.x,th.y,sx+.5,sy+.5));
+          }
+          const myDist=_aiDist(player.x,player.y,sx+.5,sy+.5);
+          // Prefer: far from threats, not too far from me (reachable)
+          if(minThreatDist>5&&myDist<20){
+            candidates.push({x:sx+.5,y:sy+.5,safety:minThreatDist*2-myDist});
+          }
+        }
+      }
+    }
+    candidates.sort((a,b)=>b.safety-a.safety);
+    if(candidates.length>0){
+      // Pick one of the top 3 safest candidates (some randomness for variety)
+      const pick=candidates[Math.floor(Math.random()*Math.min(3,candidates.length))];
+      if(pick.safety>bestSafety){bestSafety=pick.safety;bestTarget={x:pick.x,y:pick.y};}
+    }
+  }
+
+  // Option 4: Run in opposite direction of primary threat
+  if(!bestTarget||bestSafety<0){
+    const awayX=player.x+(player.x-primary.x)*5;
+    const awayY=player.y+(player.y-primary.y)*5;
+    bestTarget={x:Math.max(1,Math.min(MW-2,awayX)),y:Math.max(1,Math.min(MH-2,awayY))};
+  }
+
+  _aiFleePath=bestTarget;
+  // Check for doors on the newly computed flee path
+  const fleeDoorOnPath=_aiFindDoorOnPath(bestTarget.x,bestTarget.y);
+  if(fleeDoorOnPath&&!fleeDoorOnPath.locked){
+    _aiOpenDoor(fleeDoorOnPath,dt);
+    keys['ShiftLeft']=player.stamina>_aiStaminaReserve;
+    return;
+  }
+  const next=astarNextDoorAware(player.x,player.y,bestTarget.x,bestTarget.y);
+  if(next){
+    _aiSteerToward(next[0]+.5,next[1]+.5,dt);
+  }else{
+    // A* failed, use direct flee
+    const dx=player.x-primary.x,dy=player.y-primary.y;
+    const targetAng=Math.atan2(dy,dx);
+    let diff=targetAng-player.angle;
+    while(diff>Math.PI)diff-=2*Math.PI;
+    while(diff<-Math.PI)diff+=2*Math.PI;
+    player.angle+=diff*Math.min(1,6.0*dt);
+    keys['KeyW']=Math.abs(diff)<1.0;
+    keys['KeyS']=Math.abs(diff)>=1.0;
+    keys['KeyA']=diff<-0.3;
+    keys['KeyD']=diff>0.3;
+  }
+
+  // Smart sprint management — save stamina for when we really need it
+  const veryClose=primary.dist<4;
+  keys['ShiftLeft']=veryClose||(player.stamina>0.5&&_aiDangerScore>0.3);
+}
+
+// ── Dodge behavior — strafe sideways to avoid charging NPCs ──
+function _aiDodge(threat,dt){
+  _aiDodgeTimer-=dt;
+  if(_aiDodgeTimer<=0){
+    _aiDodgeTimer=0.4+Math.random()*0.3; // switch dodge direction
+    _aiDodgeDir=Math.random()<0.5?-1:1;
+    // Try to dodge toward open space
+    const leftX=player.x+Math.cos(player.angle-Math.PI/2)*2;
+    const leftY=player.y+Math.sin(player.angle-Math.PI/2)*2;
+    const rightX=player.x+Math.cos(player.angle+Math.PI/2)*2;
+    const rightY=player.y+Math.sin(player.angle+Math.PI/2)*2;
+    if(isWall(leftX,leftY)&&!isWall(rightX,rightY))_aiDodgeDir=1;
+    else if(isWall(rightX,rightY)&&!isWall(leftX,leftY))_aiDodgeDir=-1;
+  }
+  // Move perpendicular to the threat
+  const angToThreat=Math.atan2(threat.y-player.y,threat.x-player.x);
+  const dodgeAng=angToThreat+_aiDodgeDir*Math.PI/2;
+  player.angle+=(dodgeAng-player.angle)*Math.min(1,5*dt);
+  keys['KeyW']=true;
+  keys['KeyA']=_aiDodgeDir<0;
+  keys['KeyD']=_aiDodgeDir>0;
+  keys['ShiftLeft']=player.stamina>_aiStaminaReserve;
+}
+
+// ── Smart item usage ──
+function _aiUseItem(type){
+  const slot=player.items.findIndex(i=>i&&i.type===type);
+  if(slot>=0){
+    selectSlot(slot);
+    useItem();
+    return true;
+  }
+  return false;
+}
+
+// ── Check if a position is safe (no threats nearby) ──
+function _aiIsSafeAt(x,y,threats){
+  for(const t of threats){
+    if(_aiDist(x,y,t.x,t.y)<5)return false;
+  }
+  return true;
+}
+
+// ── Find a closed regular door near the player (within interaction range) ──
+function _aiIsNearDoor(){
+  // Scan ±1 tiles — must match interact() which also scans ±1 and range <1.5
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const tx=Math.floor(player.x)+dx,ty=Math.floor(player.y)+dy;
+    const t=MAP[ty]?.[tx];
+    if((t===T.DOOR_H||t===T.DOOR_V)&&!_openDoors.has(`${tx}_${ty}`)){
+      const d=_aiDist(player.x,player.y,tx+.5,ty+.5);
+      // Must be within interaction range (1.5 for interact())
+      if(d<1.5) return {x:tx,y:ty};
+    }
+  }
+  return null;
+}
+
+// ── Find the first closed door along the A* path to a target ──
+// Walks the A* path step by step and returns the first closed door found
+// Uses a cache to avoid repeated expensive computations
+let _dopCacheTarget=null,_dopCacheResult=null,_dopCacheTick=0;
+function _aiFindDoorOnPath(tx,ty){
+  // Cache: same target, valid for 5 ticks (about 150ms at 30Hz)
+  const tickKey=`${Math.floor(tx)},${Math.floor(ty)}`;
+  const now=performance.now();
+  if(_dopCacheTarget===tickKey&&now-_dopCacheTick<150&&_dopCacheResult!==undefined){
+    return _dopCacheResult;
+  }
+  let cx=Math.floor(player.x),cy=Math.floor(player.y);
+  const ex=Math.floor(tx),ey=Math.floor(ty);
+  const visited=new Set();
+  let result=null;
+  for(let step=0;step<40;step++){
+    if(cx===ex&&cy===ey)break;
+    const key=`${cx},${cy}`;
+    if(visited.has(key))break;
+    visited.add(key);
+    const next=astarNext(cx+.5,cy+.5,tx,ty);
+    if(!next)break;
+    const nx=next[0],ny=next[1];
+    const tile=MAP[ny]?.[nx];
+    // Check if this step is a closed door
+    if((tile===T.DOOR_H||tile===T.DOOR_V)&&!_openDoors.has(`${nx}_${ny}`)){
+      result={x:nx,y:ny};
+      break;
+    }
+    // Check if this step is a locked door (can't pass — need to reroute)
+    if(tile===T.LOCK_R||tile===T.LOCK_G||tile===T.LOCK_B){
+      result={locked:true,x:nx,y:ny};
+      break;
+    }
+    cx=nx;cy=ny;
+  }
+  _dopCacheTarget=tickKey;
+  _dopCacheResult=result;
+  _dopCacheTick=now;
+  return result;
+}
+
+// ── Check if player has the key for a locked door ──
+// Note: LOCK_R/G/B doors have no key items — they're always impassable walls
+// This function exists in case keys are added in the future
+function _aiHasKeyForDoor(tileType){
+  // No key items exist for colored locked doors currently
+  // Principal's key is only for detention, not locked doors
+  return false;
+}
+
+// ── Open door: steer toward it and interact ──
+function _aiOpenDoor(door,dt){
+  _aiSteerToward(door.x+.5,door.y+.5,dt);
+  const d=_aiDist(player.x,player.y,door.x+.5,door.y+.5);
+  // Only interact when close enough (interact range is 1.5, use 1.4 for safety margin)
+  if(d<1.4){
+    interact();
+  }
+}
+
+// ── Auto-answer quiz ──
+function _aiAnswerQuiz(){
+  if(!activeQuizNb)return false;
+  const ans=String(activeQuizNb.quizAns);
+  if(!activeQuizNb._aiInputIdx) activeQuizNb._aiInputIdx=0;
+  if(activeQuizNb._aiInputIdx<ans.length){
+    const ch=ans[activeQuizNb._aiInputIdx];
+    quizNumBtn(ch);
+    activeQuizNb._aiInputIdx++;
+    return true;
+  }
+  submitQuiz();
+  return true;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN AI TICK — runs at 30Hz for faster reaction
+// ═══════════════════════════════════════════════════════════
+function _aiTick(){
+  if(!_aiActive||!gameRunning)return;
+  const dt=1/30; // 30Hz for faster reactions
+
+  // ── Reset keys each tick ──
+  keys['KeyW']=false;keys['KeyS']=false;keys['KeyA']=false;keys['KeyD']=false;
+  keys['ShiftLeft']=false;
+
+  // ── Handle quiz — top priority ──
+  if(activeQuizNb){_aiAnswerQuiz();return;}
+
+  // ── Handle Playtime's jump rope — mash Space to jump ──
+  const _pt=chars.find(c=>c.id==='playtime');
+  if(_pt&&_pt.roping){
+    // Try scissors first to cut the rope
+    _aiUseItem('scissors');
+    // Jump! (press Space when jumpCooldown allows — need 5 total jumps)
+    // Space is detected by Playtime's update when jumpCooldown<=0
+    keys['Space']=true;
+    // Release Space next tick so the game sees a new press after cooldown
+    setTimeout(()=>{keys['Space']=false;},50);
+    return;
+  }
+
+  // ── Handle detention — use Principal's Key if available, otherwise wait ──
+  if(player.detained>0){
+    // Try to escape with Principal's Key
+    if(typeof _detentionLocked!=='undefined'&&_detentionLocked){
+      _aiUseItem('principals_key');
+    }
+    // During detention, walk toward the nearest uncollected notebook
+    // so we're ready to go when detention ends
+    const nb=_aiFindBestNotebook();
+    if(nb){
+      const next=astarNextDoorAware(player.x,player.y,nb.x,nb.y);
+      if(next){_aiSteerToward(next[0]+.5,next[1]+.5,dt);}
+    }
+    return;
+  }
+
+  // ── Handle being in locker ──
+  if(player.inLocker){
+    const threats=_aiGetThreats();
+    const baldi=threats.find(t=>t.type==='baldi');
+    // Stay hidden until it's safe
+    if(!baldi||baldi.dist>10){
+      interact(); // exit locker
+      _aiState=_aiPrevState;
+    }
+    // Also exit if we need to collect more notebooks and Baldi is far enough
+    if(baldi&&baldi.dist>7&&notebookCount<(loopMode?loopNbCount():7)){
+      interact();
+      _aiState='goto_notebook';
+    }
+    return;
+  }
+
+  // ── Analyze threats ──
+  const threats=_aiGetThreats();
+  _aiDangerScore=_aiCalcDanger(threats);
+  const baldiThreat=threats.find(t=>t.type==='baldi');
+  const principalThreat=threats.find(t=>t.type==='principal');
+  const playtimeThreat=threats.find(t=>t.type==='playtime');
+  const secondPrizeThreat=threats.find(t=>t.type==='secondprize');
+  const itThreat=threats.find(t=>t.type==='it');
+
+  // ══════ THREAT RESPONSE — priority-based decision tree ══════
+
+  // ── 1. CRITICAL: Baldi very close and chasing — evade or hide ──
+  if(baldiThreat&&baldiThreat.dist<5&&baldiThreat.state==='chase'){
+    _aiState='flee';
+    _aiFleePath=null; // recalculate escape route
+
+    // Use BSoda if available and Baldi is very close
+    if(baldiThreat.dist<3){_aiUseItem('bsoda');}
+    // Use alarm clock to distract Baldi if available
+    if(baldiThreat.dist<4){_aiUseItem('clock');}
+    // Use apple to distract Baldi if very close and no BSoda/clock
+    if(baldiThreat.dist<3.5){_aiUseItem('apple');}
+    // Use whistle if multiple threats are nearby
+    if(threats.length>=2){_aiUseItem('whistle');}
+
+    // Try hiding in blue locker if extremely close and one is nearby
+    if(baldiThreat.dist<2.5&&_aiDangerScore>0.8){
+      const locker=_aiFindNearestLocker();
+      if(locker&&_aiDist(player.x,player.y,locker.x+.5,locker.y+.5)<3){
+        _aiPrevState=_aiState;
+        _aiState='hide';
+        const next=astarNextDoorAware(player.x,player.y,locker.x+.5,locker.y+.5);
+        if(next){_aiSteerToward(next[0]+.5,next[1]+.5,dt);}
+        if(_aiDist(player.x,player.y,locker.x+.5,locker.y+.5)<1.2){interact();}
+        return;
+      }
+    }
+
+    // Smart flee with escape planning
+    _aiFleeFrom(threats,dt);
+    // Open doors while fleeing!
+    const fleeDoor=_aiIsNearDoor();
+    if(fleeDoor){_aiOpenDoor(fleeDoor,dt);}
+    return;
+  }
+
+  // ── 2. Second Prize charging — dodge sideways ──
+  if(secondPrizeThreat&&secondPrizeThreat.dist<6){
+    _aiState='dodge';
+    _aiDodge(secondPrizeThreat,dt);
+    return;
+  }
+
+  // ── 3. Baldi approaching but not imminent — plan escape ──
+  if(baldiThreat&&baldiThreat.dist<10&&baldiThreat.state==='chase'){
+    _aiState='evade';
+    _aiFleeFrom(threats,dt);
+    if(baldiThreat.dist<6){_aiUseItem('bsoda');}
+    // Use zestybar for speed boost when fleeing
+    if(baldiThreat.dist<7&&player.stamina<0.5){_aiUseItem('zestybar');}
+    return;
+  }
+
+  // ── 4. Principal chasing — avoid detention ──
+  if(principalThreat&&principalThreat.dist<8){
+    _aiState='evade';
+    _aiFleeFrom(threats,dt);
+    // Walk (don't sprint) near Principal to avoid "NO RUNNING"
+    if(principalThreat.dist<9){keys['ShiftLeft']=false;}
+    return;
+  }
+
+  // ── 5. Playtime nearby — try to avoid or use scissors ──
+  if(playtimeThreat&&playtimeThreat.dist<5&&!playtimeThreat.cooldown){
+    if(player.items.findIndex(i=>i&&i.type==='scissors')>=0){
+      if(playtimeThreat.dist<3){_aiUseItem('scissors');}
+    }
+    _aiState='evade';
+    _aiFleeFrom([playtimeThreat],dt);
+    keys['ShiftLeft']=player.stamina>0.4;
+    return;
+  }
+
+  // ── 6. IT visible and approaching ──
+  if(itThreat&&itThreat.dist<8){
+    _aiState='flee';
+    _aiFleeFrom(threats,dt);
+    if(itThreat.dist<3){_aiUseItem('bsoda');}
+    return;
+  }
+
+  // ══════ OBJECTIVE-BASED BEHAVIOR (when safe) ══════
+
+  const nbNeeded=loopMode?loopNbCount():7;
+  const allCollected=notebookCount>=nbNeeded;
+
+  if(!allCollected){
+    // ── Collect notebooks ──
+    const nb=_aiFindBestNotebook();
+    if(nb){
+      _aiState='goto_notebook';
+      _aiTarget=nb;
+      const dist=_aiDist(player.x,player.y,nb.x,nb.y);
+
+      // ── SMART DOOR HANDLING ──
+      // Step 1: Try door-aware A* first (routes around closed doors)
+      let next=astarNextDoorAware(player.x,player.y,nb.x,nb.y);
+
+      if(next){
+        // Door-aware path found — follow it (no doors in the way)
+        _aiSteerToward(next[0]+.5,next[1]+.5,dt);
+      }else{
+        // No door-aware path — target is behind a closed door
+        // Find the nearest closed door on the direct path and open it
+        const pathDoor=_aiFindDoorOnPath(nb.x,nb.y);
+        if(pathDoor){
+          if(pathDoor.locked){
+            // Locked door — try a different notebook
+            const altNb=_aiFindBestNotebookAvoidingLocked();
+            if(altNb&&altNb!==nb){
+              const altNext=astarNextDoorAware(player.x,player.y,altNb.x,altNb.y);
+              if(altNext){_aiSteerToward(altNext[0]+.5,altNext[1]+.5,dt);}
+              keys['ShiftLeft']=player.stamina>0.4;
+              if(_aiDist(player.x,player.y,altNb.x,altNb.y)<1.2){interact();}
+            }else{
+              // No reachable notebook — wander to explore and find open doors
+              _aiState='wander';
+              const wanderNext=bfsNextDoorAware(player.x,player.y,MW/2,MH/2);
+              if(wanderNext){_aiSteerToward(wanderNext[0]+.5,wanderNext[1]+.5,dt);}
+              else{keys['KeyW']=true;player.angle+=0.03;}
+              // Also try opening nearby doors to expand reachable area
+              const nearDoor=_aiIsNearDoor();
+              if(nearDoor){_aiOpenDoor(nearDoor,dt);}
+            }
+            return;
+          }
+          // Regular closed door — walk to it and open it
+          _aiState='open_door';
+          _aiOpenDoor(pathDoor,dt);
+          return;
+        }
+        // No door found on path but A* failed — try direct approach
+        _aiSteerToward(nb.x,nb.y,dt);
+      }
+
+      // Smart sprint — save stamina, sprint only when efficient
+      const shouldSprint=dist>6&&player.stamina>0.5&&!baldiThreat;
+      keys['ShiftLeft']=shouldSprint;
+
+      // Use anti-hearing tape before collecting notebook so Baldi doesn't hear
+      if(dist<2.0){_aiUseItem('tape');}
+
+      // Pick up notebook (interact range is 1.2)
+      if(dist<1.2){interact();}
+
+      // Pick up nearby valuable items
+      for(const it of worldItems){
+        if(!it.collected&&_aiDist(player.x,player.y,it.x,it.y)<1.2){
+          const slot=player.items.findIndex(i=>i===null);
+          if(slot>=0){interact();break;}
+        }
+      }
+
+      // Use vending machines when we have quarters and empty inventory slots
+      if(player.items.findIndex(i=>i&&i.type==='quarter')>=0){
+        const emptySlots=player.items.filter(i=>i===null).length;
+        if(emptySlots>=2){
+          for(const p of worldProps){
+            if(p.type===T.VEND&&_aiDist(player.x,player.y,p.wx,p.wy)<1.5){
+              interact();break;
+            }
+          }
+        }
+      }
+    }
+  } else {
+    // ── All notebooks collected — escape! ──
+    const exit=_aiFindBestExit();
+    if(exit){
+      _aiState='goto_exit';
+      _aiTarget=exit;
+      const dist=_aiDist(player.x,player.y,exit.x+.5,exit.y+.5);
+
+      // ── SMART DOOR HANDLING ──
+      let next=astarNextDoorAware(player.x,player.y,exit.x+.5,exit.y+.5);
+
+      if(next){
+        _aiSteerToward(next[0]+.5,next[1]+.5,dt);
+      }else{
+        // Path blocked by a door — find and open it
+        const pathDoor=_aiFindDoorOnPath(exit.x+.5,exit.y+.5);
+        if(pathDoor){
+          if(!pathDoor.locked){
+            _aiState='open_door';
+            _aiOpenDoor(pathDoor,dt);
+            return;
+          }
+          // Locked door on exit path — try another exit
+          const otherExit=activeExits.find(e2=>!e2.sealed&&e2!==exit&&
+            astarNextDoorAware(player.x,player.y,e2.x+.5,e2.y+.5));
+          if(otherExit){
+            const oNext=astarNextDoorAware(player.x,player.y,otherExit.x+.5,otherExit.y+.5);
+            if(oNext){_aiSteerToward(oNext[0]+.5,oNext[1]+.5,dt);}
+          }else{
+            // All exits blocked — try opening nearby doors to find alternate routes
+            const nearDoor=_aiIsNearDoor();
+            if(nearDoor){_aiOpenDoor(nearDoor,dt);}
+            else{_aiSteerToward(exit.x+.5,exit.y+.5,dt);}
+          }
+          return;
+        }
+        // Fallback — try direct approach
+        _aiSteerToward(exit.x+.5,exit.y+.5,dt);
+      }
+
+      // Always sprint when heading to exit (but keep some reserve)
+      keys['ShiftLeft']=player.stamina>_aiStaminaReserve;
+
+      // Use any remaining items that help
+      if(dist>10){_aiUseItem('zestybar');}
+    } else {
+      // No unsealed exit — wander toward center
+      _aiState='wander';
+      const next=bfsNextDoorAware(player.x,player.y,MW/2,MH/2);
+      if(next){_aiSteerToward(next[0]+.5,next[1]+.5,dt);}
+      else{keys['KeyW']=true;player.angle+=0.03;}
+    }
+  }
+
+  // ── Stuck detection — smarter recovery ──
+  _aiStuckTimer+=dt;
+  if(_aiStuckTimer>0.5){
+    _aiStuckTimer=0;
+    const moved=_aiDist(player.x,player.y,_aiLastPos.x,_aiLastPos.y);
+    if(moved<0.3&&keys['KeyW']){
+      _aiDoorRetry++;
+      // Check for a nearby closed door and open it
+      if(_aiDoorRetry>=1){
+        const stuckDoor=_aiIsNearDoor();
+        if(stuckDoor){
+          _aiOpenDoor(stuckDoor,dt);
+          _aiDoorRetry=0;
+        }else{
+          interact(); // try interacting (might be something we can interact with)
+        }
+      }
+      if(_aiDoorRetry>3){
+        // Hard stuck — try A* to a nearby hallway
+        const next=astarNextDoorAware(player.x,player.y,
+          Math.max(1,Math.min(MW-2,player.x+Math.cos(player.angle+Math.PI)*3)),
+          Math.max(1,Math.min(MH-2,player.y+Math.sin(player.angle+Math.PI)*3)));
+        if(next){_aiSteerToward(next[0]+.5,next[1]+.5,dt);}
+        else{player.angle+=1.0;}
+      }
+      if(_aiDoorRetry>6){
+        _aiDoorRetry=0;
+        _aiFleePath=null;
+      }
+    }else{
+      _aiDoorRetry=0;
+    }
+    _aiLastPos.x=player.x;_aiLastPos.y=player.y;
+  }
+}
+
+function startAI(){
+  if(_aiActive)return;
+  if(!gameRunning){showMsg('Start a game first!',2000);return;}
+  _aiActive=true;
+  _aiLastPos={x:player.x,y:player.y};
+  _aiDangerScore=0;
+  _aiFleePath=null;
+  _aiDoorRetry=0;
+  _aiInterval=setInterval(_aiTick,33); // 30 Hz — faster reaction
+  document.getElementById('ai-badge').style.display='block';
+  showMsg('🤖 Smart AI is now playing!',2000);
+}
+
+function stopAI(){
+  _aiActive=false;
+  if(_aiInterval){clearInterval(_aiInterval);_aiInterval=null;}
+  keys['KeyW']=false;keys['KeyS']=false;keys['KeyA']=false;keys['KeyD']=false;
+  keys['ShiftLeft']=false;
+  document.getElementById('ai-badge').style.display='none';
+  showMsg('🤖 AI stopped. You\'re in control!',2000);
+}
+
+function toggleAI(){
+  if(_aiActive)stopAI();else startAI();
+}
 
 // ─── INPUT ───
 const keys={};let isLookingBack=false;
@@ -5669,6 +7610,8 @@ document.addEventListener('keydown',e=>{
   // Block X/O from global handling when reflex test is showing
   if((e.code==='KeyX'||e.code==='KeyO')&&_reflexTestEl&&_reflexTestEl.style.display!=='none')return;
   // Pause / resume
+  // Toggle AI with 0 key
+  if(e.code==='Digit0'&&gameRunning){toggleAI();return;}
   if((e.code==='KeyP'||e.code==='Escape')&&gameRunning&&!jsActive&&!storeOpen){pauseGame();return;}
   if((e.code==='KeyP'||e.code==='Escape')&&gamePaused){resumeGame();return;}
   if(!gameRunning)return;
@@ -6287,6 +8230,1052 @@ function quizNumBtn(v){
   else{if(nb.quizInput.length<4)nb.quizInput+=v;}
   document.getElementById('quiz-answer').textContent=(nb.quizInput||'_');
 }
+
+// ═══ MICROGAME SYSTEM v2 INJECTED ═══
+// ════════════════════════════════════════════════════════════════
+//  MICROGAME SYSTEM v2 — WarioWare-style Baldi-themed mini-games
+//  • Standalone "Microgames!" mode (4 apples, escalating speed)
+//  • Boss fight every 5 successful microgames — escape the schoolhouse!
+//  • In-game trigger via "Microgame Mayhem" endless event
+//  • All games Baldi-themed; some use actual procedural sprites
+// ════════════════════════════════════════════════════════════════
+
+// ── State ────────────────────────────────────────────────────────
+let _mg=null;
+let _mgKeyHandler=null;
+let _mgRaf=null,_mgLastTime=0;
+const MG_MODE_STANDALONE='standalone';
+const MG_MODE_INGAME='ingame';
+const MG_LIVES_START=4;            // 4 apples
+const MG_BOSS_EVERY=20;            // boss fight every 20 wins
+const MG_SPEEDUP_EVERY=5;          // speed up every 5 wins
+const MG_BOSS_TIME=45;             // (unused — boss fights have no timer now)
+
+// ── Sprite cache (procedurally rendered Baldi characters) ────────
+// We instantiate each character via its make*() factory, then call its
+// draw(ctx, w, h) method into an offscreen canvas. The resulting canvas
+// is used as a <img>-like element inside microgame UI.
+let _mgSpriteCache=null;
+function _mgGetSprites(){
+  if(_mgSpriteCache)return _mgSpriteCache;
+  _mgSpriteCache={};
+  const build=(key,makerFn,opts)=>{
+    opts=opts||{};
+    const w=opts.w||120,h=opts.h||160;
+    const cv=document.createElement('canvas');
+    cv.width=w;cv.height=h;
+    const ctx=cv.getContext('2d');
+    try{
+      const obj=makerFn();
+      // Force-state: angry Baldi for the "mean" variant
+      if(opts.angry&&obj.id==='baldi'){
+        obj.state='chase';obj.notebooksHeard=5;obj._slapTimer=0;
+        obj.swingT=0.5;
+      }
+      if(opts.happy&&obj.id==='baldi'){
+        obj.state='wander';obj.notebooksHeard=0;
+      }
+      if(opts.waving&&obj.id==='baldi'){
+        // Pretend entities aren't active yet so he waves
+        const saved=window._entitiesActive;
+        window._entitiesActive=false;
+        obj._waveT=1.2;
+        obj.draw(ctx,w,h);
+        window._entitiesActive=saved;
+        _mgSpriteCache[key]=cv;return;
+      }
+      obj.draw(ctx,w,h);
+    }catch(e){console.warn('sprite build fail',key,e);}
+    _mgSpriteCache[key]=cv;
+  };
+  // Only attempt if the game's character factories are loaded
+  if(typeof makeBaldi==='function'){
+    build('baldi_happy',makeBaldi,{happy:true});
+    build('baldi_angry',makeBaldi,{angry:true});
+    build('baldi_wave',makeBaldi,{waving:true});
+    build('playtime',makePlaytime);
+    build('principal',makePrincipal);
+    build('bully',makeBully);
+    build('sweep',makeGottaSweep);
+    build('arts',makeArtsAndCrafters);
+  }
+  return _mgSpriteCache;
+}
+
+// Render a sprite canvas into an <img> data URL for use in HTML.
+function _mgSpriteImg(key,w,h){
+  const cache=_mgGetSprites();
+  const src=cache[key];
+  if(!src)return '';
+  // Re-scale to requested size if needed
+  const cv=document.createElement('canvas');
+  cv.width=w||src.width;cv.height=h||src.height;
+  cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
+  return cv.toDataURL();
+}
+
+// ── Helpers ──────────────────────────────────────────────────────
+function _mgEl(id){return document.getElementById(id);}
+function _mgShuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function _mgRand(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+// ── Baldi-themed microgames ──────────────────────────────────────
+// Each game: { id, title, duration, init(s), cleanup()?, onKey(e)? }
+// init() must populate #mg-content and call _mgResolve(success).
+const MICROGAMES=[
+
+  // 1) SOLVE EQUATION — Baldi's math problem
+  {
+    id:'equation',
+    title:'SOLVE EQUATION!',
+    duration:4.5,
+    init(s){
+      const ops=['+','-','×'];
+      const op=_mgRand(ops);
+      let a,b,ans;
+      if(op==='+'){a=5+Math.floor(Math.random()*15);b=3+Math.floor(Math.random()*8);ans=a+b;}
+      else if(op==='-'){a=10+Math.floor(Math.random()*20);b=2+Math.floor(Math.random()*8);ans=a-b;}
+      else{a=2+Math.floor(Math.random()*8);b=2+Math.floor(Math.random()*8);ans=a*b;}
+      s.solution=ans;
+      const wrongs=new Set();
+      while(wrongs.size<3){
+        const delta=_mgRand([-3,-2,-1,1,2,3,4,-4]);
+        const w=ans+delta;
+        if(w>=0&&w!==ans)wrongs.add(w);
+      }
+      const choices=_mgShuffle([ans,...wrongs]);
+      const baldiImg=_mgSpriteImg('baldi_angry',100,134);
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          ${baldiImg?`<img src="${baldiImg}" style="height:80px;float:right;margin:-12px -8px 0 8px;image-rendering:pixelated;" alt="baldi">`:''}
+          <div class="mg-prompt">📓 Baldi's problem:<br><b>${a} ${op} ${b}</b> = ?<span class="mg-hint">Click the right answer — fast!</span></div>
+          <div class="mg-choices">
+            ${choices.map(c=>`<button class="mg-btn" data-ans="${c}">${c}</button>`).join('')}
+          </div>
+          <div class="mg-help">Wrong answer = Baldi gets angrier!</div>
+        </div>`;
+      _mgEl('mg-content').querySelectorAll('.mg-btn').forEach(btn=>{
+        btn.onclick=()=>{
+          if(s.resolved)return;
+          if(parseInt(btn.dataset.ans)===ans){btn.classList.add('mg-good');_mgResolve(true);}
+          else{btn.classList.add('mg-bad');_mgResolve(false);}
+        };
+      });
+    }
+  },
+
+  // 2) MASH! — Run from Baldi! (Press SPACE to flee)
+  {
+    id:'mash',
+    title:'RUN FROM BALDI!',
+    duration:3.8,
+    init(s){
+      s.target=14;s.count=0;
+      const baldiImg=_mgSpriteImg('baldi_angry',90,120);
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">Baldi's chasing you! <b>RUN!</b><span class="mg-hint">Press SPACE ${s.target}× to escape</span></div>
+          <div style="display:flex;align-items:center;gap:12px;justify-content:center;">
+            <div style="font-size:60px;animation:mgRunShake 0.25s infinite;">🏃</div>
+            ${baldiImg?`<img src="${baldiImg}" style="height:80px;animation:mgRunShake 0.3s infinite;" alt="baldi">`:'<div style="font-size:60px;">😠</div>'}
+          </div>
+          <div class="mg-mash-bar"><div class="mg-mash-fill" id="mg-mash-fill"></div></div>
+          <div class="mg-mash-count" id="mg-mash-count">0 / ${s.target}</div>
+          <button class="mg-tap-zone" id="mg-tap-zone" style="width:130px;height:130px;font-size:42px;">🏃<br><span style="font-size:14px;">TAP!</span></button>
+          <div class="mg-help">Spacebar or click the runner</div>
+        </div>`;
+      const fill=_mgEl('mg-mash-fill');
+      const cnt=_mgEl('mg-mash-count');
+      const zone=_mgEl('mg-tap-zone');
+      const doTap=()=>{
+        if(s.resolved)return;
+        s.count++;
+        fill.style.width=Math.min(100,(s.count/s.target*100))+'%';
+        cnt.textContent=s.count+' / '+s.target;
+        if(s.count>=s.target){
+          zone.classList.add('mg-done');
+          zone.innerHTML='✓<br><span style="font-size:14px;">ESCAPED!</span>';
+          _mgResolve(true);
+        }
+      };
+      zone.onclick=doTap;
+      s._tap=doTap;
+    },
+    onKey(e){
+      if(e.code==='Space'){e.preventDefault();if(this._tap)this._tap();}
+    }
+  },
+
+  // 3) AVOID THE RULER! — Press arrows to dodge ruler slaps
+  {
+    id:'dodge',
+    title:'DODGE THE RULER!',
+    duration:4.5,
+    init(s){
+      s.arrows=_mgShuffle(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+      s.idx=0;
+      const arrowGlyph={'ArrowUp':'⬆','ArrowDown':'⬇','ArrowLeft':'⬅','ArrowRight':'➡'};
+      s._glyph=arrowGlyph;
+      s._input=['⬜','⬜','⬜','⬜'];
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">📏 Baldi's swinging his ruler! <b>DODGE!</b><span class="mg-hint">Press arrow keys in shown order</span></div>
+          <div class="mg-arrows" id="mg-arrows">${s.arrows.map((a,i)=>'<span data-i="'+i+'" style="opacity:'+(i===0?1:0.3)+'">'+arrowGlyph[a]+'</span>').join(' ')}</div>
+          <div class="mg-input-display" id="mg-input">⬜⬜⬜⬜</div>
+          <div class="mg-help">↑ ↓ ← → in order · Wrong key just shakes — keep going!</div>
+        </div>`;
+    },
+    onKey(e){
+      if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;
+      e.preventDefault();
+      if(this.resolved)return;
+      const expected=this.arrows[this.idx];
+      if(e.code===expected){
+        this._input[this.idx]=this._glyph[e.code];
+        const inpEl=_mgEl('mg-input');if(inpEl)inpEl.textContent=this._input.join('');
+        const spans=_mgEl('mg-arrows').querySelectorAll('span');
+        spans[this.idx].style.opacity=0.4;
+        spans[this.idx].style.color='#0f0';
+        if(this.idx+1<spans.length)spans[this.idx+1].style.opacity=1;
+        this.idx++;
+        if(this.idx>=this.arrows.length)_mgResolve(true);
+      }else{
+        // Wrong arrow: visual shake feedback, but DON'T instantly fail —
+        // just let the timer run out if the player can't recover.
+        const ar=_mgEl('mg-arrows');
+        if(ar){
+          ar.classList.remove('mg-shake');
+          // force reflow so the animation can restart
+          void ar.offsetWidth;
+          ar.classList.add('mg-shake');
+        }
+      }
+    }
+  },
+
+  // 4) NOTEBOOK COLOR! — Pick the right notebook (Stroop test, Baldi-themed)
+  {
+    id:'color',
+    title:'PICK THE NOTEBOOK!',
+    duration:3.5,
+    init(s){
+      const colors=[
+        {name:'RED',hex:'#e00'},
+        {name:'BLUE',hex:'#06f'},
+        {name:'GREEN',hex:'#0a0'},
+        {name:'YELLOW',hex:'#fc0'},
+        {name:'PURPLE',hex:'#90c'}
+      ];
+      const word=_mgRand(colors);
+      let ink;
+      do{ink=_mgRand(colors);}while(ink.name===word.name);
+      s.solution=ink.name;
+      const choices=_mgShuffle(colors);
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">📓 Click the notebook whose <b>COLOR</b> matches the ink (ignore the word):</div>
+          <div class="mg-color-target" style="color:${ink.hex};text-shadow:2px 2px 0 #000;">${word.name} NOTEBOOK</div>
+          <div class="mg-choices">
+            ${choices.map(c=>'<button class="mg-btn" data-ans="'+c.name+'" style="background:'+c.hex+';border-color:#fff;">'+c.name+'</button>').join('')}
+          </div>
+          <div class="mg-help">Don't read the word — look at the ink!</div>
+        </div>`;
+      _mgEl('mg-content').querySelectorAll('.mg-btn').forEach(btn=>{
+        btn.onclick=()=>{
+          if(s.resolved)return;
+          if(btn.dataset.ans===ink.name){btn.classList.add('mg-good');_mgResolve(true);}
+          else{btn.classList.add('mg-bad');_mgResolve(false);}
+        };
+      });
+    }
+  },
+
+  // 5) HIDE! — Don't move while Baldi walks past
+  {
+    id:'hide',
+    title:'HIDE! DON\'T MOVE!',
+    duration:3.2,
+    init(s){
+      s._autoWinOnTimeout=true;
+      const baldiImg=_mgSpriteImg('baldi_angry',90,120);
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">Baldi's patroling! <b>STAY HIDDEN!</b><span class="mg-hint">Don't touch anything...</span></div>
+          <div style="font-size:80px;margin:6px 0;">🚪🔒</div>
+          ${baldiImg?`<img src="${baldiImg}" style="height:70px;opacity:0.85;animation:mgRunShake 0.4s infinite;" alt="baldi">`:''}
+          <div class="mg-help">Any key press = BALDI HEARS YOU!</div>
+        </div>`;
+    },
+    onKey(e){
+      // Don't fail the player on modifier/function keys or key-repeat events
+      // (held keys, accidental Tab/CapsLock, etc.) — only fail on actual game keys.
+      if(e.repeat)return;
+      const ignore=['ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight','Tab','CapsLock','ContextMenu','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','NumLock','ScrollLock','Pause','Insert','PrintScreen','Home','End','PageUp','PageDown'];
+      if(ignore.includes(e.code))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      _mgResolve(false);
+    }
+  },
+
+  // 6) NOTEBOOK SEQUENCE! — Memorize Baldi's notebook order
+  {
+    id:'sequence',
+    title:'NOTEBOOK ORDER!',
+    duration:6.5,
+    init(s){
+      const colors=['RED','BLUE','GREEN','YELLOW'];
+      const seq=[];
+      for(let i=0;i<4;i++)seq.push(_mgRand(colors));
+      s.seq=seq;s.idx=0;s._showPhase=true;
+      s._input=['⬜','⬜','⬜','⬜'];
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt" id="mg-seq-prompt">📓 Baldi showed you notebooks — <b>WATCH!</b><span class="mg-hint">Then click in same order</span></div>
+          <div class="mg-3x3" id="mg-seq-grid" style="width:200px;">
+            <div class="mg-cell" data-c="RED" style="background:#e00;color:#fff;">📓</div>
+            <div class="mg-cell" data-c="BLUE" style="background:#06f;color:#fff;">📓</div>
+            <div class="mg-cell" data-c="GREEN" style="background:#0a0;color:#fff;">📓</div>
+            <div class="mg-cell" data-c="YELLOW" style="background:#fc0;color:#000;">📓</div>
+          </div>
+          <div class="mg-input-display" id="mg-seq-input">⬜⬜⬜⬜</div>
+          <div class="mg-help">Watch → Click in same order</div>
+        </div>`;
+      const cells=_mgEl('mg-content').querySelectorAll('.mg-cell');
+      cells.forEach(c=>{c.style.pointerEvents='none';});
+      let showIdx=0;
+      const showNext=()=>{
+        if(showIdx>=s.seq.length){
+          s._showPhase=false;
+          const p=_mgEl('mg-seq-prompt');
+          if(p)p.innerHTML='<b>NOW COLLECT THEM IN ORDER!</b><span class="mg-hint">Click the notebooks in same order</span>';
+          cells.forEach(c=>{c.style.pointerEvents='auto';});
+          return;
+        }
+        const c=s.seq[showIdx];
+        const cell=_mgEl('mg-content').querySelector('.mg-cell[data-c="'+c+'"]');
+        if(cell){
+          cell.classList.add('mg-target');
+          setTimeout(()=>cell.classList.remove('mg-target'),400);
+        }
+        showIdx++;
+        s._showTO=setTimeout(showNext,550);
+      };
+      s._startTO=setTimeout(showNext,500);
+      cells.forEach(cell=>{
+        cell.onclick=()=>{
+          if(s.resolved||s._showPhase)return;
+          const picked=cell.dataset.c;
+          const expected=s.seq[s.idx];
+          if(picked===expected){
+            s._input[s.idx]='📓';
+            const inp=_mgEl('mg-seq-input');if(inp)inp.textContent=s._input.join('');
+            cell.classList.add('mg-good');
+            setTimeout(()=>cell.classList.remove('mg-good'),300);
+            s.idx++;
+            if(s.idx>=s.seq.length)_mgResolve(true);
+          }else{
+            cell.classList.add('mg-bad');
+            _mgResolve(false);
+          }
+        };
+      });
+    },
+    cleanup(){
+      if(this._startTO)clearTimeout(this._startTO);
+      if(this._showTO)clearTimeout(this._showTO);
+    }
+  },
+
+  // 7) WHACK BALDI! — Bonk 3 Baldi faces using actual Baldi sprite
+  {
+    id:'whack',
+    title:'BONK BALDI!',
+    duration:4.2,
+    init(s){
+      s.target=3;s.hits=0;s._activeCell=null;
+      const baldiImg=_mgSpriteImg('baldi_happy',72,96);
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">Baldi peeked out! <b>BONK ${s.target}!</b><span class="mg-hint">Click the Baldi faces — fast!</span></div>
+          <div class="mg-3x3" id="mg-whack-grid">
+            ${Array(9).fill(0).map((_,i)=>'<div class="mg-cell" data-i="'+i+'" style="font-size:32px;">⬜</div>').join('')}
+          </div>
+          <div class="mg-mash-count" id="mg-whack-count">0 / ${s.target}</div>
+          <div class="mg-help">Click the 😄 Baldi faces</div>
+        </div>`;
+      const cells=_mgEl('mg-content').querySelectorAll('.mg-cell');
+      // Pre-load Baldi face background image data URL into each cell when active
+      const spawn=()=>{
+        if(s.resolved)return;
+        if(s._activeCell!==null){
+          cells[s._activeCell].textContent='⬜';
+          cells[s._activeCell].style.backgroundImage='';
+          cells[s._activeCell].classList.remove('mg-target');
+          cells[s._activeCell]._baldi=false;
+        }
+        const i=Math.floor(Math.random()*9);
+        s._activeCell=i;
+        if(baldiImg){
+          cells[i].style.backgroundImage='url('+baldiImg+')';
+          cells[i].style.backgroundSize='cover';
+          cells[i].style.backgroundPosition='center';
+          cells[i].textContent='';
+        }else{
+          cells[i].textContent='😄';
+        }
+        cells[i].classList.add('mg-target');
+        cells[i]._baldi=true;
+        s._spawnTO=setTimeout(()=>{
+          if(s._activeCell===i){
+            cells[i].textContent='⬜';
+            cells[i].style.backgroundImage='';
+            cells[i].classList.remove('mg-target');
+            cells[i]._baldi=false;
+            s._activeCell=null;
+            spawn();
+          }
+        },850);
+      };
+      cells.forEach(cell=>{
+        cell.onclick=()=>{
+          if(s.resolved)return;
+          if(cell._baldi){
+            cell._baldi=false;
+            cell.textContent='✓';
+            cell.style.backgroundImage='';
+            cell.classList.remove('mg-target');
+            cell.classList.add('mg-good');
+            s.hits++;
+            const cnt=_mgEl('mg-whack-count');if(cnt)cnt.textContent=s.hits+' / '+s.target;
+            if(s._spawnTO)clearTimeout(s._spawnTO);
+            if(s.hits>=s.target){
+              _mgResolve(true);
+            }else{
+              s._spawnTO=setTimeout(()=>{cell.textContent='⬜';cell.classList.remove('mg-good');spawn();},250);
+            }
+          }
+        };
+      });
+      spawn();
+    },
+    cleanup(){
+      if(this._spawnTO)clearTimeout(this._spawnTO);
+    }
+  },
+
+  // 8) BIGGEST PROBLEM! — Which notebook has the most math problems?
+  {
+    id:'biggest',
+    title:'HARDEST NOTEBOOK!',
+    duration:3.5,
+    init(s){
+      const nums=new Set();
+      while(nums.size<4)nums.add(Math.floor(Math.random()*900)+100);
+      const arr=[...nums];
+      const max=Math.max(...arr);
+      s.solution=max;
+      const choices=_mgShuffle(arr);
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">📓 Which notebook has the <b>MOST</b> problems?<span class="mg-hint">Pick the biggest number</span></div>
+          <div class="mg-choices">
+            ${choices.map(c=>'<button class="mg-btn" data-ans="'+c+'" style="min-width:110px;font-size:26px;">'+c+'</button>').join('')}
+          </div>
+          <div class="mg-help">Click the largest</div>
+        </div>`;
+      _mgEl('mg-content').querySelectorAll('.mg-btn').forEach(btn=>{
+        btn.onclick=()=>{
+          if(s.resolved)return;
+          if(parseInt(btn.dataset.ans)===max){
+            btn.classList.add('mg-good');
+            _mgResolve(true);
+          }else{
+            btn.classList.add('mg-bad');
+            _mgEl('mg-content').querySelectorAll('.mg-btn').forEach(b=>{
+              if(parseInt(b.dataset.ans)===max)b.classList.add('mg-good');
+            });
+            _mgResolve(false);
+          }
+        };
+      });
+    }
+  },
+
+  // 9) FAKE BALDI! — Find the imposter among real Baldi sprites
+  {
+    id:'odd',
+    title:'FAKE BALDI!',
+    duration:3.2,
+    init(s){
+      // 8 cells use the real Baldi sprite, 1 uses the "angry" Baldi sprite (different pose)
+      // The different one is the "fake"
+      const happyImg=_mgSpriteImg('baldi_happy',64,86);
+      const angryImg=_mgSpriteImg('baldi_angry',64,86);
+      s._happyImg=happyImg;s._angryImg=angryImg;
+      const oddIdx=Math.floor(Math.random()*9);
+      const cells=[];
+      for(let i=0;i<9;i++)cells.push(i===oddIdx?'angry':'happy');
+      s._oddIdx=oddIdx;
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">One Baldi is <b>ANGRY</b> — find him!<span class="mg-hint">Click the different one</span></div>
+          <div class="mg-3x3" id="mg-odd-grid">
+            ${cells.map((c,i)=>{
+              const img=c==='angry'?angryImg:happyImg;
+              return '<div class="mg-cell" data-i="'+i+'" data-emoji="'+c+'" style="font-size:0;background-size:cover;background-position:center;'+(img?('background-image:url('+img+');'):'')+'"></div>';
+            }).join('')}
+          </div>
+          <div class="mg-help">Click the angry Baldi (he's the odd one out!)</div>
+        </div>`;
+      _mgEl('mg-content').querySelectorAll('.mg-cell').forEach(cell=>{
+        cell.onclick=()=>{
+          if(s.resolved)return;
+          if(parseInt(cell.dataset.i)===oddIdx){
+            cell.classList.add('mg-good');
+            _mgResolve(true);
+          }else{
+            cell.classList.add('mg-bad');
+            _mgEl('mg-content').querySelectorAll('.mg-cell').forEach(c=>{
+              if(parseInt(c.dataset.i)===oddIdx)c.classList.add('mg-good');
+            });
+            _mgResolve(false);
+          }
+        };
+      });
+    }
+  },
+
+  // 10) CATCH THE NOTEBOOK! — Tap when the notebook appears
+  {
+    id:'tap',
+    title:'CATCH THE NOTEBOOK!',
+    duration:3.8,
+    init(s){
+      s._waiting=true;
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt" id="mg-tap-prompt">Baldi will drop a notebook...<span class="mg-hint">Tap when you see 📓!</span></div>
+          <div class="mg-tap-zone" id="mg-tap-zone" style="background:radial-gradient(circle,#888 0%,#333 100%);">⏳</div>
+          <div class="mg-help">Tap too early = lose!</div>
+        </div>`;
+      const zone=_mgEl('mg-tap-zone');
+      const prompt=_mgEl('mg-tap-prompt');
+      zone.onclick=()=>{
+        if(s.resolved)return;
+        if(s._waiting){
+          zone.classList.add('mg-fail');
+          zone.textContent='❌';
+          prompt.innerHTML='<b>TOO EARLY!</b>';
+          _mgResolve(false);
+        }else{
+          zone.classList.add('mg-done');
+          zone.textContent='📓';
+          prompt.innerHTML='<b>CAUGHT IT!</b> ✓';
+          _mgResolve(true);
+        }
+      };
+      const delay=800+Math.random()*1400;
+      s._goTO=setTimeout(()=>{
+        s._waiting=false;
+        zone.style.background='radial-gradient(circle,#fc0 0%,#a60 100%)';
+        zone.textContent='📓';
+        prompt.innerHTML='<b>NOW!</b><span class="mg-hint">Catch it!</span>';
+        s._failTO=setTimeout(()=>{
+          if(!s.resolved){
+            zone.classList.add('mg-fail');
+            zone.textContent='❌';
+            prompt.innerHTML='<b>TOO SLOW!</b>';
+            _mgResolve(false);
+          }
+        },1000);
+      },delay);
+    },
+    cleanup(){
+      if(this._goTO)clearTimeout(this._goTO);
+      if(this._failTO)clearTimeout(this._failTO);
+    }
+  },
+
+  // 11) WHICH EXIT? — Pick the correct exit door
+  {
+    id:'exit',
+    title:'WHICH EXIT?!',
+    duration:3.0,
+    init(s){
+      s.target=_mgRand(['LEFT','RIGHT']);
+      const arrowGlyph=s.target==='LEFT'?'⬅':'➡';
+      _mgEl('mg-content').innerHTML=`
+        <div class="mg-stage">
+          <div class="mg-prompt">🏃 Escape through the <b>${s.target}</b> exit!<span class="mg-hint">Before Baldi catches you!</span></div>
+          <div style="font-size:80px;margin:6px 0;">${arrowGlyph}🚪</div>
+          <div class="mg-choices">
+            <button class="mg-btn" data-ans="LEFT" style="min-width:140px;font-size:28px;">⬅ EXIT</button>
+            <button class="mg-btn" data-ans="RIGHT" style="min-width:140px;font-size:28px;">EXIT ➡</button>
+          </div>
+          <div class="mg-help">Match the prompt · Arrow keys also work</div>
+        </div>`;
+      _mgEl('mg-content').querySelectorAll('.mg-btn').forEach(btn=>{
+        btn.onclick=()=>{
+          if(s.resolved)return;
+          if(btn.dataset.ans===s.target){btn.classList.add('mg-good');_mgResolve(true);}
+          else{btn.classList.add('mg-bad');_mgResolve(false);}
+        };
+      });
+    },
+    onKey(e){
+      if(e.code==='ArrowLeft'){
+        e.preventDefault();
+        if(this.target==='LEFT')_mgResolve(true);
+        else _mgResolve(false);
+      }else if(e.code==='ArrowRight'){
+        e.preventDefault();
+        if(this.target==='RIGHT')_mgResolve(true);
+        else _mgResolve(false);
+      }
+    }
+  }
+];
+
+// ── FRAMEWORK ────────────────────────────────────────────────────
+
+function startMicrogameMode(){
+  gameRunning=false;gamePaused=false;
+  if(gameLoopRaf){cancelAnimationFrame(gameLoopRaf);gameLoopRaf=null;}
+  if(window.stopAllMusic)stopAllMusic();
+  _mgEl('mode-select-modal').style.display='none';
+  _mgEl('game').style.display='block';
+  _mgEl('end-screen').style.display='none';
+  _mgEl('win-screen').style.display='none';
+  _mgEl('jumpscare').style.display='none';
+  _mgEl('pause-screen').style.display='none';
+  document.body.style.cursor='';
+  _mg={
+    mode:MG_MODE_STANDALONE,
+    lives:MG_LIVES_START,         // 4 apples
+    score:0,
+    level:1,
+    speedMult:1.0,
+    bossPending:false,           // set true after every 5 wins
+    bossRound:0,                 // # of boss fights survived
+    phase:'intro',phaseTimer:1.0,
+    current:null,resolved:false,lastResult:null
+  };
+  _mgEl('microgame-hud').classList.add('mg-active');
+  _mgEl('microgame-hud').classList.remove('mg-boss'); // boss style off
+  _mgUpdateSessionHud();
+  _mgInstallKeyHandler();
+  _mgPickAndStart();
+  _mgLastTime=performance.now();
+  if(_mgRaf)cancelAnimationFrame(_mgRaf);
+  _mgRaf=requestAnimationFrame(_mgLoop);
+}
+
+function triggerSingleMicrogame(){
+  if(_mg)return;
+  if(typeof jsActive!=='undefined'&&(jsActive||gamePaused||!gameRunning))return;
+  _mg={
+    mode:MG_MODE_INGAME,
+    lives:1,score:0,level:1,speedMult:1.0,
+    bossPending:false,bossRound:0,
+    phase:'intro',phaseTimer:0.9,
+    current:null,resolved:false,lastResult:null
+  };
+  _mgEl('microgame-hud').classList.add('mg-active');
+  _mgEl('microgame-hud').classList.remove('mg-boss');
+  _mgUpdateSessionHud();
+  _mgInstallKeyHandler();
+  _mgPickAndStart();
+  _mgLastTime=performance.now();
+  if(_mgRaf)cancelAnimationFrame(_mgRaf);
+  _mgRaf=requestAnimationFrame(_mgLoop);
+  if(window.showMsg)showMsg('🎮 MICROGAME MAYHEM! Win for a reward!',2500);
+}
+
+function _mgInstallKeyHandler(){
+  if(_mgKeyHandler)document.removeEventListener('keydown',_mgKeyHandler,true);
+  _mgKeyHandler=function(e){
+    if(!_mg)return;
+    // Boss-fight mode: don't intercept keys — let game input flow normally
+    if(_mg.phase==='boss')return;
+    if(e.code==='Escape'&&_mg.mode===MG_MODE_STANDALONE&&_mg.phase==='result'){
+      e.preventDefault();e.stopImmediatePropagation();
+      _mgExitToMenu();
+      return;
+    }
+    if(_mg.current&&_mg.current.onKey&&_mg.phase==='play'){
+      // Call onKey with `_mg` (the state object) as `this`, NOT `_mg.current`
+      // (the definition object). init(s) sets state on `s === _mg`, so onKey
+      // must read from the same object — otherwise `this.arrows`, `this.idx`,
+      // `this.target`, `this._tap` etc. are all undefined and the microgame
+      // silently breaks (DODGE was impossible; MASH Space & WHICH EXIT? arrows
+      // were dead, only their click fallbacks worked).
+      _mg.current.onKey.call(_mg,e);
+    }
+    const blocked=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyE','KeyF'];
+    if(blocked.includes(e.code)){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  };
+  document.addEventListener('keydown',_mgKeyHandler,true);
+}
+
+function _mgPickAndStart(){
+  if(!_mg)return;
+  // Boss fight trigger: every MG_BOSS_EVERY wins, but only ONCE per score milestone.
+  // (Using lastBossScore instead of a bossCleared flag avoids repeat boss fights
+  // after a loss — the previous bossCleared flag was never reset on loss.)
+  if(_mg.mode===MG_MODE_STANDALONE && _mg.score>0 && _mg.score%MG_BOSS_EVERY===0 && _mg.score!==_mg.lastBossScore){
+    _mgStartBossFight();
+    return;
+  }
+  let pool=MICROGAMES;
+  if(_mg.lastGameId)pool=MICROGAMES.filter(g=>g.id!==_mg.lastGameId);
+  const game=_mgRand(pool);
+  _mg.lastGameId=game.id;
+  _mg.current=game;
+  _mg.resolved=false;
+  _mg.current.resolved=false;
+  _mg.phase='intro';
+  _mg.phaseTimer=1.0;
+  _mgEl('mg-content').innerHTML='<div class="mg-banner">'+game.title+'</div>';
+  _mgEl('mg-timer-bar').style.width='100%';
+  // Speed-up banner every MG_SPEEDUP_EVERY wins
+  if(_mg.mode===MG_MODE_STANDALONE && _mg.score>0 && _mg.score%MG_SPEEDUP_EVERY===0 && _mg.lastSpeedupRound!==_mg.score){
+    _mg.lastSpeedupRound=_mg.score;
+    // Show a brief "SPEED UP!" overlay on top of the banner
+    const overlay=document.createElement('div');
+    overlay.className='mg-speedup-flash';
+    overlay.innerHTML='⚡ SPEED UP! ⚡<br><span style="font-size:18px;">Stage '+(_mg.speedMult).toFixed(2)+'x</span>';
+    _mgEl('mg-content').appendChild(overlay);
+    setTimeout(()=>{if(overlay.parentNode)overlay.parentNode.removeChild(overlay);},900);
+  }
+}
+
+function _mgStartPlay(){
+  if(!_mg||!_mg.current)return;
+  _mg.phase='play';
+  const dur=_mg.current.duration/_mg.speedMult;
+  _mg.phaseTimer=dur;
+  _mg.current.init(_mg);
+}
+
+function _mgResolve(success){
+  if(!_mg||_mg.resolved)return;
+  _mg.resolved=true;
+  _mg.lastResult=success;
+  _mg.phase='result';
+  _mg.phaseTimer=0.9;
+  if(success){if(window.SFX&&SFX.quizRight)SFX.quizRight();}
+  else{if(window.SFX&&SFX.quizWrong)SFX.quizWrong();}
+  if(_mg.current&&_mg.current.cleanup){
+    try{_mg.current.cleanup.call(_mg.current);}catch(e){}
+  }
+  _mgEl('mg-content').innerHTML=
+    '<div class="mg-result '+(success?'mg-win':'mg-lose')+'">'+(success?'✓':'✗')+'</div>'+
+    '<div class="mg-result-sub">'+(success?'NICE!':'OOPS!')+'</div>';
+}
+
+function _mgNextRound(){
+  if(!_mg)return;
+  if(_mg.lastResult===true){
+    _mg.score++;
+    if(_mg.mode===MG_MODE_STANDALONE){
+      _mg.level++;
+      // Speed up every MG_SPEEDUP_EVERY wins
+      if(_mg.score%MG_SPEEDUP_EVERY===0){
+        _mg.speedMult=Math.min(2.5,_mg.speedMult+0.18);
+      }
+    }
+  }else if(_mg.lastResult===false){
+    if(_mg.mode===MG_MODE_STANDALONE){
+      _mg.lives--;
+      if(_mg.lives<=0){_mgShowGameOver();return;}
+    }
+  }
+  _mgUpdateSessionHud();
+  _mgPickAndStart();
+}
+
+function _mgShowGameOver(){
+  _mg.phase='gameover';
+  _mgEl('mg-content').innerHTML=`
+    <div class="mg-gameover">
+      <h2>BALDI GOT YOU!</h2>
+      <p>You survived <b>${_mg.level-1}</b> microgames.</p>
+      <p>Final score: <b>${_mg.score}</b></p>
+      <p>Boss fights survived: <b>${_mg.bossRound||0}</b></p>
+      <div class="mg-final-score">${_mg.score} pts</div>
+      <button class="mg-mini-btn" onclick="_mgExitToMenu()">🏠 MAIN MENU</button>
+      <button class="mg-mini-btn" style="background:#2a6a2a;border-color:#1a4a1a;box-shadow:0 4px 0 #0a2a0a;margin-left:6px;" onclick="startMicrogameMode()">🔁 PLAY AGAIN</button>
+    </div>`;
+  if(window.SFX&&SFX.quizWrong)SFX.quizWrong();
+}
+
+function _mgExitToMenu(){
+  if(_mgRaf){cancelAnimationFrame(_mgRaf);_mgRaf=null;}
+  if(_mg&&_mg.current&&_mg.current.cleanup){
+    try{_mg.current.cleanup.call(_mg.current);}catch(e){}
+  }
+  if(_mgKeyHandler){document.removeEventListener('keydown',_mgKeyHandler,true);_mgKeyHandler=null;}
+  _mgEl('microgame-hud').classList.remove('mg-active');
+  _mgEl('microgame-hud').classList.remove('mg-boss');
+  if(_mgEl('mg-boss-overlay'))_mgEl('mg-boss-overlay').classList.remove('mg-boss-active');
+  // If we were in a boss fight, stop the main game too
+  if(window._mgBossActive){
+    window._mgBossActive=false;
+    gameRunning=false;
+    if(gameLoopRaf){cancelAnimationFrame(gameLoopRaf);gameLoopRaf=null;}
+  }
+  // Release the mouse cursor so the player can see it on the main menu
+  if(document.exitPointerLock)document.exitPointerLock();
+  _mg=null;
+  if(window.goToMainMenu)goToMainMenu();
+}
+
+function _mgLoop(ts){
+  if(!_mg){_mgRaf=null;return;}
+  const dt=Math.min((ts-_mgLastTime)/1000,0.05);
+  _mgLastTime=ts;
+  _mgTick(dt);
+  _mgRaf=requestAnimationFrame(_mgLoop);
+}
+
+function _mgTick(dt){
+  if(!_mg)return;
+  if(_mg.phase==='gameover')return;
+  if(_mg.phase==='boss')return; // boss fight ticks via main gameLoop
+  _mg.phaseTimer-=dt;
+  if(_mg.phase==='intro'){
+    if(_mg.phaseTimer<=0)_mgStartPlay();
+  }else if(_mg.phase==='play'){
+    const total=_mg.current.duration/_mg.speedMult;
+    const ratio=Math.max(0,_mg.phaseTimer/total);
+    _mgEl('mg-timer-bar').style.width=(ratio*100)+'%';
+    if(_mg.phaseTimer<=0){
+      // _autoWinOnTimeout is set on _mg (the state object passed to init),
+      // NOT on _mg.current — checking the wrong object caused "do nothing" games
+      // to always fail the player on timeout.
+      if(_mg._autoWinOnTimeout)_mgResolve(true);
+      else _mgResolve(false);
+    }
+  }else if(_mg.phase==='result'){
+    if(_mg.phaseTimer<=0){
+      if(_mg.mode===MG_MODE_INGAME)_mgFinishIngame();
+      else _mgNextRound();
+    }
+  }
+}
+
+function _mgFinishIngame(){
+  const success=_mg.lastResult;
+  if(_mgRaf){cancelAnimationFrame(_mgRaf);_mgRaf=null;}
+  if(_mg.current&&_mg.current.cleanup){
+    try{_mg.current.cleanup.call(_mg.current);}catch(e){}
+  }
+  if(_mgKeyHandler){document.removeEventListener('keydown',_mgKeyHandler,true);_mgKeyHandler=null;}
+  _mgEl('microgame-hud').classList.remove('mg-active');
+  _mgEl('mg-timer-bar').style.width='100%';
+  _mg=null;
+  if(!gameRunning){
+    gameRunning=true;
+    lastTime=performance.now();
+    if(gameLoopRaf)cancelAnimationFrame(gameLoopRaf);
+    gameLoopRaf=requestAnimationFrame(gameLoop);
+  }
+  if(success){
+    const reward=_mgRand(['ytp','money','pause']);
+    if(reward==='ytp'){
+      const bonus=20+Math.floor(Math.random()*30);
+      ytpPoints+=bonus;if(window.updateYTPUI)updateYTPUI();
+      if(window.showMsg)showMsg('🎮 WIN! +'+bonus+' YTP!',2500);
+    }else if(reward==='money'){
+      const bonus=15+Math.floor(Math.random()*20);
+      money+=bonus;if(window.updateMoneyUI)updateMoneyUI();
+      if(window.showMsg)showMsg('🎮 WIN! +$'+bonus+'!',2500);
+    }else{
+      const b=chars.find(c=>c.id==='baldi');
+      if(b){b.pauseTimer=8;b._distracted=8;}
+      if(window.showMsg)showMsg('🎮 WIN! Baldi is distracted for 8s!',2500);
+    }
+  }else{
+    const b=chars.find(c=>c.id==='baldi');
+    if(b){
+      b.speed+=0.4;
+      b.state='chase';
+      b.notebooksHeard=Math.max(b.notebooksHeard||0,3);
+      b.pauseTimer=0;
+      if(b._slapTimer!==undefined)b._slapTimer=0.3;
+    }
+    if(window.showMsg)showMsg('🎮 LOSE! Baldi got ANGRIER!',3000);
+  }
+}
+
+function _mgUpdateSessionHud(){
+  if(!_mg)return;
+  if(_mg.mode===MG_MODE_STANDALONE){
+    // 4 apples — full = 🍎, lost = 🍏 (bitten/core)
+    const apples='🍎'.repeat(Math.max(0,_mg.lives))+'🍏'.repeat(Math.max(0,MG_LIVES_START-_mg.lives));
+    _mgEl('mg-lives').textContent=apples;
+    _mgEl('mg-level').textContent='Stage '+_mg.level+( (_mg.speedMult-1.0)>0.01?(' · '+_mg.speedMult.toFixed(2)+'x'):'');
+    _mgEl('mg-score').textContent='Score: '+_mg.score;
+  }else{
+    _mgEl('mg-lives').textContent='🎮';
+    _mgEl('mg-level').textContent='BONUS!';
+    _mgEl('mg-score').textContent='';
+  }
+}
+
+// Pause-aware tick (called from main gameLoop)
+function tickMicrogame(dt){
+  // Boss fight: runs as the original story mode — no modifications to Baldi.
+  // We only update the boss overlay HUD here.
+  if(_mg&&_mg.phase==='boss'){
+    _mgUpdateBossHud();
+  }
+}
+
+// ── BOSS FIGHT ───────────────────────────────────────────────────
+// Drop the player into the actual schoolhouse — original story mode.
+// No modifications to Baldi: no speed scaling, no teleport, no chase forcing.
+// Win = reach any exit door (after collecting notebooks, like normal story mode).
+// Lose = Baldi catches you (normal story mode rules apply, including lockers).
+
+function _mgStartBossFight(){
+  if(!_mg)return;
+  _mg.phase='boss';
+  _mg.lastBossScore=_mg.score; // mark this score milestone as boss-triggered
+  // COMPLETELY HIDE the microgame-hud (so it can never block the 3D canvas).
+  // We show boss UI in a separate #mg-boss-overlay element instead.
+  _mgEl('microgame-hud').classList.remove('mg-active');
+  _mgEl('microgame-hud').classList.add('mg-boss'); // triggers display:none !important
+  // Show the boss overlay
+  const overlay=_mgEl('mg-boss-overlay');
+  overlay.classList.add('mg-boss-active');
+  // Update topbar info
+  _mgUpdateBossHud();
+  // Show the big intro banner in the boss overlay
+  _mgEl('mg-boss-content').innerHTML=`
+    <div class="mg-boss-banner">
+      <div class="mg-boss-title">⚠️ BOSS FIGHT! ⚠️</div>
+      <div class="mg-boss-sub">Escape the schoolhouse — <b style="color:#f88;">DON'T LET BALDI CATCH YOU!</b></div>
+      <div class="mg-boss-hint">Collect the notebooks and find a green EXIT door · WASD to move · Mouse to look<br><span style="color:#fc0;font-size:14px;">Original story mode rules — Baldi behaves exactly like in the main game.</span></div>
+    </div>`;
+  // Remove our key interceptor so the game can receive input
+  if(_mgKeyHandler){document.removeEventListener('keydown',_mgKeyHandler,true);_mgKeyHandler=null;}
+  // Start a fresh Baldi game in story mode — no modifications, just the original game.
+  if(window.startGame){
+    window._mgBossActive=true;
+    startGame(false);
+    showMsg('⚠️ BOSS FIGHT! Escape the schoolhouse!',4000);
+  }
+  // After 2.8s, fade the boss banner and show a small persistent reminder
+  setTimeout(()=>{
+    if(_mg&&_mg.phase==='boss'){
+      _mgEl('mg-boss-content').innerHTML='<div class="mg-boss-reminder">⚠️ ESCAPE! DON\'T GET CAUGHT!</div>';
+    }
+  },2800);
+}
+
+// Update the boss overlay topbar (lives/score/stage)
+function _mgUpdateBossHud(){
+  if(!_mg)return;
+  const lives='🍎'.repeat(Math.max(0,_mg.lives))+'🍏'.repeat(Math.max(0,MG_LIVES_START-_mg.lives));
+  const br=_mg.bossRound||0;
+  const stageTxt='⚠️ BOSS · Round '+(br+1);
+  const el1=_mgEl('mg-boss-lives');if(el1)el1.textContent=lives;
+  const el2=_mgEl('mg-boss-stage');if(el2)el2.textContent=stageTxt;
+  const el3=_mgEl('mg-boss-score');if(el3)el3.textContent='Score: '+_mg.score;
+}
+
+// Called from winGame() when boss fight is active — player reached exit
+function _mgEndBossFight(success){
+  if(!_mg||_mg.phase!=='boss')return;
+  window._mgBossActive=false;
+  // Stop the main game
+  gameRunning=false;
+  if(gameLoopRaf){cancelAnimationFrame(gameLoopRaf);gameLoopRaf=null;}
+  // Release the mouse cursor so the player can see it again
+  if(document.exitPointerLock)document.exitPointerLock();
+  // Hide end/win/jumpscare screens if they popped up
+  _mgEl('win-screen').style.display='none';
+  _mgEl('end-screen').style.display='none';
+  _mgEl('jumpscare').style.display='none';
+  if(window.jsActive)jsActive=false;
+  // Note: we don't modify Baldi's speed/state here because we never modified
+  // them in the first place — the boss fight runs as the original story mode.
+  // The next call to startGame() will fully reset Baldi.
+  // Hide boss overlay, show microgame HUD again
+  _mgEl('mg-boss-overlay').classList.remove('mg-boss-active');
+  _mgEl('microgame-hud').classList.remove('mg-boss');
+  _mgEl('microgame-hud').classList.add('mg-active');
+  // Reinstall key handler
+  _mgInstallKeyHandler();
+  // Show result in the microgame HUD
+  _mg.phase='result';
+  _mg.phaseTimer=1.4;
+  _mg.resolved=true;
+  _mg.lastResult=success;
+  if(success){
+    _mg.bossRound=(_mg.bossRound||0)+1;
+    // Reward: bonus +5 score AND restore one apple (capped at MG_LIVES_START)
+    const gainedLife=_mg.lives<MG_LIVES_START;
+    if(gainedLife)_mg.lives++;
+    if(window.SFX&&SFX.quizRight)SFX.quizRight();
+    _mgEl('mg-content').innerHTML=`
+      <div class="mg-result mg-win">🎉</div>
+      <div class="mg-result-sub">YOU ESCAPED!<br>Bonus +5 score!${gainedLife?'<br>🍎 +1 apple!':''}</div>`;
+    _mg.score+=5;
+  }else{
+    _mg.lives--;
+    if(window.SFX&&SFX.quizWrong)SFX.quizWrong();
+    _mgEl('mg-content').innerHTML=`
+      <div class="mg-result mg-lose">💀</div>
+      <div class="mg-result-sub">BALDI CAUGHT YOU! -1 apple</div>`;
+  }
+  _mgUpdateSessionHud();
+  // Restart microgame rAF loop
+  _mgLastTime=performance.now();
+  if(_mgRaf)cancelAnimationFrame(_mgRaf);
+  _mgRaf=requestAnimationFrame(_mgLoop);
+  // After result phase, check game over
+  if(_mg.lives<=0){
+    setTimeout(()=>{if(_mg&&_mg.lives<=0)_mgShowGameOver();},1500);
+  }
+}
+
+function closeMicrogame(){
+  if(_mgRaf){cancelAnimationFrame(_mgRaf);_mgRaf=null;}
+  if(_mgKeyHandler){document.removeEventListener('keydown',_mgKeyHandler,true);_mgKeyHandler=null;}
+  if(_mg&&_mg.current&&_mg.current.cleanup){
+    try{_mg.current.cleanup.call(_mg.current);}catch(e){}
+  }
+  window._mgBossActive=false;
+  if(_mgEl('microgame-hud')){
+    _mgEl('microgame-hud').classList.remove('mg-active');
+    _mgEl('microgame-hud').classList.remove('mg-boss');
+  }
+  if(_mgEl('mg-boss-overlay')){
+    _mgEl('mg-boss-overlay').classList.remove('mg-boss-active');
+  }
+  _mg=null;
+}
+
+window.startMicrogameMode=startMicrogameMode;
+window.triggerSingleMicrogame=triggerSingleMicrogame;
+window.tickMicrogame=tickMicrogame;
+window.closeMicrogame=closeMicrogame;
+window._mgExitToMenu=_mgExitToMenu;
+window._mgEndBossFight=_mgEndBossFight;
+
+// ═══ END MICROGAME SYSTEM v2 ═══
 function updateSodaParticles(dt){
   for(let i=sodaParticles.length-1;i>=0;i--){
     const sp=sodaParticles[i];
@@ -8151,7 +11140,7 @@ function resetChars(){
   ];
   chars.forEach(c=>c.floor=0);
   chars.forEach(c=>{
-    if(c.id==='baldi'){c.notebooksHeard=0;c.state='wander';c.speed=BSPD0;c.pauseTimer=0;c._eating=0;c._distracted=0;c._slapTimer=0;delete c._campingMode;delete c._campingHat;delete c._campingBackpack;delete c._trapTimer;delete c._slapTimer2;}
+    if(c.id==='baldi'){c.notebooksHeard=0;c.state='wander';c.speed=BSPD0;c.pauseTimer=0;c._eating=0;c._distracted=0;c._slapTimer=0;delete c._campingMode;delete c._campingHat;delete c._campingBackpack;delete c._trapTimer;delete c._slapTimer2;delete c._smartGoal;delete c._smartGoalTimer;delete c._lastPlayerSeenTime;delete c._searchTimer;delete c._flankTimer;}
     if(c.id==='playtime'){c.roping=false;c.ropeCut=false;c.jumpsDone=0;c.cooldown=0;c.sad=false;c._sadTimer=0;c._wanderGoal=null;}
     if(c.id==='principal'){c._chasing=false;c._chaseRule='';c._witnessTimer=0;c.detainCooldown=0;c._chasingBully=false;c._wanderGoal=null;}
     if(c.id==='bully'){c.blocking=false;c._detainedTimer=0;}
@@ -8542,7 +11531,10 @@ let gameLoopRaf=null;
 function gameLoop(ts){
   if(gamePaused)return;
   if(!gameRunning&&!_loopRewinding)return;
+  if(_mg&&_mg.phase!=='boss')return; // microgame active — pause main game loop (except during boss fight)
   const dt=Math.min((ts-lastTime)/1000,.05);lastTime=ts;
+  // Smart AI: update player tracking
+  _updatePlayerTracking(dt);
   // FPS counter
   _fpsFrames++;_fpsAccum+=dt;
   if(_fpsAccum>=0.5){
@@ -8809,6 +11801,7 @@ function gameLoop(ts){
   tickGlitch(dt);
   movePlayer(dt);
   tickQuiz(dt);
+  tickMicrogame(dt);
   tickExitSealing();
   tickGrapple(dt);
   tickDoorAnims(dt);
@@ -9137,6 +12130,8 @@ function triggerP1Chase(){
 }
 
 function winGame(){
+  // If microgame boss fight is active, route to boss-fight win instead
+  if(window._mgBossActive&&typeof _mgEndBossFight==='function'){_mgEndBossFight(true);return;}
   gameRunning=false;
   if(exitSealInterval){clearInterval(exitSealInterval);exitSealInterval=null;}
   if(loopMode){
@@ -9310,6 +12305,10 @@ function startLoopMode(){
   notebookCount=0;
   worldItems=[];sodaParticles=[];
   _openDoors.clear();
+  // Reset NPC intel and player tracking
+  _npcIntel={lastSeenX:0,lastSeenY:0,lastSeenTime:0,playerVelocity:{x:0,y:0},playerInLocker:false,playerSprinting:false,playerNearExit:null,alertLevel:0};
+  _playerLastX=0;_playerLastY=0;_playerVX=0;_playerVY=0;_playerVelTimer=0;
+  _playerLastSeenX=0;_playerLastSeenY=0;_playerLastSeenTime=0;_playerVisible=false;
   loopLockedDoors=[];
   // Scatter some items around the school
   const itemPool=[
@@ -10901,11 +13900,16 @@ function startFieldTrip(){
     ftFirewood.push({x:fx,y:fy,collected:false});
   }
   notebookCount=0;gameRunning=true;_entitiesActive=true;_detentionLocked=false;quarters=0;_vendCooldown=0;_secretPassageOpen=false;_lessonPlanTimer=0;
+  // Reset NPC intel and player tracking to prevent stale data from previous games
+  _npcIntel={lastSeenX:0,lastSeenY:0,lastSeenTime:0,playerVelocity:{x:0,y:0},playerInLocker:false,playerSprinting:false,playerNearExit:null,alertLevel:0};
+  _playerLastX=0;_playerLastY=0;_playerVX=0;_playerVY=0;_playerVelTimer=0;
+  _playerLastSeenX=0;_playerLastSeenY=0;_playerLastSeenTime=0;_playerVisible=false;
   if(exitSealInterval){clearInterval(exitSealInterval);exitSealInterval=null;}
   if(eventInterval){clearInterval(eventInterval);eventInterval=null;}
   if(currentEvent){currentEvent.remove();currentEvent=null;}
   if(detentionInterval){clearInterval(detentionInterval);detentionInterval=null;}
   sodaParticles=[];beansGumList=[];hideReflexTestUI();
+  if(!window._mgBossActive) closeMicrogame(); // kill any active microgame session (unless starting a boss fight)
   _openDoors.clear();
   grapple={active:false,x:0,y:0,vx:0,vy:0,latched:false,latchX:0,latchY:0,pulling:false,anim:0};
   _glitchActive=false;_glitchTimer=0;worldDrawings=[];
@@ -10963,7 +13967,7 @@ function startGame(endless=false){
   chars.forEach(c=>c.floor=0);
   // Full state reset for each character to prevent stale state on restart
   chars.forEach(c=>{
-    if(c.id==='baldi'){c.notebooksHeard=0;c.state='wander';c.speed=BSPD0;c.pauseTimer=0;c._eating=0;c._distracted=0;c._slapTimer=0;delete c._campingMode;delete c._campingHat;delete c._campingBackpack;delete c._trapTimer;delete c._slapTimer2;}
+    if(c.id==='baldi'){c.notebooksHeard=0;c.state='wander';c.speed=BSPD0;c.pauseTimer=0;c._eating=0;c._distracted=0;c._slapTimer=0;delete c._campingMode;delete c._campingHat;delete c._campingBackpack;delete c._trapTimer;delete c._slapTimer2;delete c._smartGoal;delete c._smartGoalTimer;delete c._lastPlayerSeenTime;delete c._searchTimer;delete c._flankTimer;}
     if(c.id==='playtime'){c.roping=false;c.ropeCut=false;c.jumpsDone=0;c.cooldown=0;c.sad=false;c._sadTimer=0;c._wanderGoal=null;}
     if(c.id==='principal'){c._chasing=false;c._chaseRule='';c._witnessTimer=0;c.detainCooldown=0;c._chasingBully=false;c._wanderGoal=null;}
     if(c.id==='bully'){c.blocking=false;c._detainedTimer=0;}
@@ -10977,6 +13981,10 @@ function startGame(endless=false){
     if(b){b.notebooksHeard=0;b.state='wander';b.speed=BSPD0;}
   }
   notebookCount=0;gameRunning=true;_entitiesActive=endless?true:false;_detentionLocked=false;quarters=0;_vendCooldown=0;
+  // Reset NPC intel and player tracking to prevent stale data from previous games
+  _npcIntel={lastSeenX:0,lastSeenY:0,lastSeenTime:0,playerVelocity:{x:0,y:0},playerInLocker:false,playerSprinting:false,playerNearExit:null,alertLevel:0};
+  _playerLastX=0;_playerLastY=0;_playerVX=0;_playerVY=0;_playerVelTimer=0;
+  _playerLastSeenX=0;_playerLastSeenY=0;_playerLastSeenTime=0;_playerVisible=false;
   if(exitSealInterval){clearInterval(exitSealInterval);exitSealInterval=null;}
   if(eventInterval){clearInterval(eventInterval);eventInterval=null;}
   if(currentEvent){currentEvent.remove();currentEvent=null;}
@@ -11027,6 +14035,7 @@ function startGame(endless=false){
 }
 
 function goToMainMenu(){
+  stopAI();
   // Stop multiplayer entity fallback and clear host flag BEFORE stopping game loop
   // (otherwise the gameRunning setter re-starts the fallback for dead hosts)
   _mpStopEntityFallback();
@@ -11053,6 +14062,7 @@ function goToMainMenu(){
   document.exitPointerLock&&document.exitPointerLock();
   document.body.style.cursor=''; // restore system cursor
   _applyMenuCursor(); // Show Baldi's hand cursor on the main menu
+  closeMicrogame(); // kill any active microgame session
   ['end-screen','win-screen','pause-screen','store-hud'].forEach(id=>document.getElementById(id).style.display='none');
   const dbb=document.getElementById('dark-btn');if(dbb)dbb.remove();
   document.getElementById('relock-overlay').style.display='none';
@@ -11222,6 +14232,304 @@ _applyMenuCursor(); // Show Baldi's hand cursor on the main menu
 })();
 
 // (bouncing Baldi head removed per user request)
+
+// ═══════════════════════════════════════════
+// DEBUG MODE — type "debug" in browser console
+// ═══════════════════════════════════════════
+let _debugOpen=false;
+let _dbgGodModeOn=false;
+let _dbgNoclipOn=false;
+let _dbgSpeedBoostOn=false;
+let _dbgLogLines=[];
+const _DBG_LOG_MAX=50;
+
+// Intercept console input: when user types "debug" in browser console, toggle modal
+const _origConsoleLog=console.log;
+(function(){
+  // Create a proxy that watches for "debug" being typed as a standalone expression
+  // We use a global setter trick — when someone types `debug` in console, it reads this var
+  Object.defineProperty(window,'debug',{
+    get(){
+      toggleDebug();
+      return _debugOpen?'[DEBUG MODE OPENED]':'[DEBUG MODE CLOSED]';
+    },
+    set(){},
+    configurable:true
+  });
+})();
+
+function _dbgLog(msg){
+  const ts=new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  _dbgLogLines.push(`[${ts}] ${msg}`);
+  if(_dbgLogLines.length>_DBG_LOG_MAX)_dbgLogLines.shift();
+  const el=document.getElementById('debug-log');
+  if(el){el.textContent=_dbgLogLines.join('\n');el.scrollTop=el.scrollHeight;}
+}
+
+function toggleDebug(){
+  _debugOpen=!_debugOpen;
+  const p=document.getElementById('debug-panel');
+  if(_debugOpen){
+    p.style.display='flex';
+    // Release pointer lock so mouse can interact with debug panel
+    if(document.exitPointerLock)document.exitPointerLock();
+    document.body.style.cursor='default';
+    _dbgLog('Debug panel opened');
+    _dbgUpdateInfo();
+    _dbgInterval=setInterval(_dbgUpdateInfo,250);
+  }else{
+    p.style.display='none';
+    clearInterval(_dbgInterval);
+    _dbgLog('Debug panel closed');
+    // Re-lock pointer if game is running
+    if(gameRunning&&!gamePaused){
+      const g=document.getElementById('game');
+      try{g.requestPointerLock();}catch(e){}
+      document.body.style.cursor='none';
+    }
+  }
+}
+function openDebug(){if(!_debugOpen)toggleDebug();}
+function closeDebug(){if(_debugOpen)toggleDebug();}
+let _dbgInterval=null;
+
+function _dbgUpdateInfo(){
+  if(!_debugOpen)return;
+  const ds=document.getElementById('debug-state');
+  const dp=document.getElementById('debug-player');
+  const dn=document.getElementById('debug-npcs');
+  if(!ds)return;
+
+  // State
+  ds.textContent=`gameRunning: ${gameRunning}  gamePaused: ${gamePaused}\n`+
+    `entitiesActive: ${_entitiesActive}  floor: ${currentFloor}\n`+
+    `notebooks: ${notebookCount}/${notebooks.length}  mode: ${endlessMode?'endless':loopMode?'loop':fieldTripMode?'fieldtrip':'story'}\n`+
+    `FPS: ${_dbgFPS||'?'}  chars: ${chars.length}  items: ${worldItems.length}\n`+
+    `godMode: ${_dbgGodModeOn}  noclip: ${_dbgNoclipOn}  speedBoost: ${_dbgSpeedBoostOn}\n`+
+    `AI Bot: ${_aiActive?_aiState:'OFF'} danger: ${(_aiDangerScore*100).toFixed(0)}%\n`+
+    `pVel=(${_playerVX.toFixed(1)},${_playerVY.toFixed(1)}) lastSeen=${_playerLastSeenTime?((performance.now()/1000-_playerLastSeenTime).toFixed(1)+'s ago'):'never'}\n`+
+    `NPC Intel: alert=${(_npcIntel.alertLevel*100).toFixed(0)}% nearExit=${_npcIntel.playerNearExit?'YES':'no'}`;
+
+  // Player
+  dp.textContent=`x: ${player.x.toFixed(2)}  y: ${player.y.toFixed(2)}  angle: ${(player.angle*180/Math.PI).toFixed(1)}°\n`+
+    `stamina: ${(player.stamina*100).toFixed(0)}%  inLocker: ${!!player.inLocker}\n`+
+    `items: [${player.items.map(i=>i?i.icon+' '+i.name:'—').join(', ')}]\n`+
+    `YTP: ${ytpPoints}  quarters: ${typeof quarters!=='undefined'?quarters:'?'}`;
+
+  // NPCs
+  if(chars.length===0){dn.textContent='(no NPCs)';return;}
+  dn.textContent=chars.map(c=>{
+    const d=Math.hypot(c.x-player.x,c.y-player.y).toFixed(1);
+    const fl=c.floor===currentFloor?'✓':'✗';
+    const los=c.id==='baldi'||c.id==='it'?(_hasLOS(c.x,c.y,player.x,player.y)?'👁':' '):'';
+    return `${c.id} [${fl}] (${c.x.toFixed(1)},${c.y.toFixed(1)}) d:${d}${c.state?' s:'+c.state:''}${los}`;
+  }).join('\n');
+}
+
+// FPS counter
+let _dbgFrames=0,_dbgFPS=0,_dbgLastFPSTime=performance.now();
+(function _dbgFPSLoop(){
+  _dbgFrames++;
+  const now=performance.now();
+  if(now-_dbgLastFPSTime>=1000){_dbgFPS=_dbgFrames;_dbgFrames=0;_dbgLastFPSTime=now;}
+  requestAnimationFrame(_dbgFPSLoop);
+})();
+
+// ─── CHEAT FUNCTIONS ───
+
+function _dbgGiveAllNotebooks(){
+  if(!notebooks)return;
+  const needed=7-notebookCount;
+  for(let i=0;i<needed&&i<notebooks.length;i++){
+    if(!notebooks[i].collected){
+      notebooks[i].collected=true;notebookCount++;
+    }
+  }
+  _dbgLog(`Gave ${needed} notebooks (total: ${notebookCount})`);
+  showMsg(`📝 Debug: ${notebookCount}/7 notebooks!`,2000);
+}
+
+function _dbgGodMode(){
+  _dbgGodModeOn=!_dbgGodModeOn;
+  _dbgLog('God mode: '+(_dbgGodModeOn?'ON':'OFF'));
+  showMsg(_dbgGodModeOn?'🛡 Debug: God Mode ON':'🛡 Debug: God Mode OFF',1500);
+}
+// Patch triggerJumpscare to respect god mode
+const _origTriggerJumpscare=triggerJumpscare;
+triggerJumpscare=function(name){
+  if(_dbgGodModeOn){_dbgLog(`God mode blocked jumpscare from: ${name}`);return;}
+  _origTriggerJumpscare(name);
+};
+
+function _dbgSpeedBoost(){
+  _dbgSpeedBoostOn=!_dbgSpeedBoostOn;
+  _dbgLog('Speed boost: '+(_dbgSpeedBoostOn?'ON':'OFF'));
+  showMsg(_dbgSpeedBoostOn?'⚡ Debug: Speed Boost ON':'⚡ Debug: Speed Boost OFF',1500);
+}
+// Speed boost is applied in the movePlayer function — we patch isWall to skip speed check
+// Instead, we modify player speed directly via a game-loop hook
+const _dbgOrigGameLoop=requestAnimationFrame;
+
+function _dbgNoclip(){
+  _dbgNoclipOn=!_dbgNoclipOn;
+  _dbgLog('Noclip: '+(_dbgNoclipOn?'ON':'OFF'));
+  showMsg(_dbgNoclipOn?'👻 Debug: Noclip ON — walk through walls!':'👻 Debug: Noclip OFF',1500);
+  // Patch isWall for noclip
+  if(_dbgNoclipOn){
+    window._origIsWall=isWall;
+    isWall=function(){return false;};
+    window._origIsPassable=isPassable;
+    isPassable=function(){return true;};
+  }else{
+    isWall=window._origIsWall||isWall;
+    isPassable=window._origIsPassable||isPassable;
+  }
+}
+
+function _dbgTeleportExit(){
+  if(!activeExits||activeExits.length===0){_dbgLog('No exits found!');showMsg('🚪 No exits available',1500);return;}
+  const ex=activeExits[0];
+  player.x=ex.x+0.5;player.y=ex.y+0.5;
+  _dbgLog(`Teleported to exit (${ex.x}, ${ex.y})`);
+  showMsg('🚪 Debug: Teleported to exit!',1500);
+}
+
+function _dbgSpawnBSoda(){
+  for(let i=0;i<5;i++)giveItem({type:'bsoda',icon:'🥤',name:'BSoda'});
+  _dbgLog('Gave 5 BSodas');
+  showMsg('🥤 Debug: BSoda x5!',1500);
+}
+
+function _dbgMaxStamina(){
+  player.stamina=1;
+  _dbgLog('Stamina set to 100%');
+  showMsg('🏃 Debug: Max Stamina!',1000);
+}
+
+function _dbgFreeYTP(){
+  ytpPoints+=500;
+  _dbgLog('+500 YTP (total: '+ytpPoints+')');
+  showMsg('💰 Debug: +500 YTP!',1500);
+}
+
+function _dbgSpawnIT(){
+  const it=chars.find(c=>c.id==='it');
+  if(it){
+    it.x=player.x+Math.cos(player.angle)*3;
+    it.y=player.y+Math.sin(player.angle)*3;
+    it.visible=true;it.visTimer=10;it.floor=currentFloor;
+    _dbgLog('IT spawned in front of player');
+    showMsg('👁 Debug: IT spawned!',1500);
+  }else{
+    _dbgLog('IT entity not found in chars array');
+    showMsg('👁 IT not available in this mode',1500);
+  }
+}
+
+function _dbgKillAll(){
+  let count=0;
+  chars.forEach(c=>{
+    if(c.id!=='it'&&c.floor===currentFloor){
+      // Teleport far away
+      c.x=-100;c.y=-100;c.floor=-1;
+      count++;
+    }
+  });
+  _dbgLog(`Removed ${count} NPCs from floor`);
+  showMsg(`☠ Debug: ${count} NPCs removed!`,1500);
+}
+
+function _dbgResetCheats(){
+  _dbgGodModeOn=false;
+  _dbgSpeedBoostOn=false;
+  if(_dbgNoclipOn){
+    _dbgNoclipOn=false;
+    isWall=window._origIsWall||isWall;
+    isPassable=window._origIsPassable||isPassable;
+  }
+  _dbgLog('All cheats reset');
+  showMsg('↩ Debug: All cheats reset',1500);
+}
+
+// Speed boost hook — multiply player speed in the game loop
+// We need to patch the movePlayer function. Find it via the key handler.
+// Instead, we boost the player's effective speed by patching stamina regeneration
+setInterval(()=>{
+  if(_dbgSpeedBoostOn&&gameRunning){
+    player.stamina=1; // infinite sprint
+  }
+},100);
+
+// ─── DEBUG CONSOLE COMMANDS ───
+function _dbgExec(){
+  const input=document.getElementById('debug-input');
+  if(!input)return;
+  const cmd=input.value.trim();
+  input.value='';
+  if(!cmd)return;
+  _dbgLog('> '+cmd);
+  try{
+    // Built-in commands
+    const parts=cmd.split(/\s+/);
+    switch(parts[0].toLowerCase()){
+      case 'help':
+        _dbgLog('Commands: help, tp <x> <y>, give <item>, notebook, floor <n>, time <n>, ytp <n>, spawn <npc>, fly, ai, exit, clear');
+        break;
+      case 'tp':
+        if(parts.length>=3){player.x=parseFloat(parts[1]);player.y=parseFloat(parts[2]);_dbgLog(`Teleported to (${player.x}, ${player.y})`);}
+        else _dbgLog('Usage: tp <x> <y>');
+        break;
+      case 'give':{
+        const itemMap={bsoda:{type:'bsoda',icon:'🥤',name:'BSoda'},zesty:{type:'zesty',icon:'🍫',name:'Zesty Bar'},scissors:{type:'scissors',icon:'✂️',name:'Scissors'},quarter:{type:'quarter',icon:'🪙',name:'Quarter'},clock:{type:'clock',icon:'🕐',name:'Clock'},apple:{type:'apple',icon:'🍎',name:'Apple'}};
+        const it=itemMap[parts[1]?.toLowerCase()];
+        if(it){giveItem(it);_dbgLog('Gave: '+it.name);}
+        else _dbgLog('Items: bsoda, zesty, scissors, quarter, clock, apple');
+        break;}
+      case 'notebook':
+        _dbgGiveAllNotebooks();break;
+      case 'floor':
+        if(parts[1]){currentFloor=parseInt(parts[1]);_dbgLog('Floor set to '+currentFloor);}
+        break;
+      case 'ytp':
+        if(parts[1]){ytpPoints=parseInt(parts[1]);_dbgLog('YTP set to '+ytpPoints);}
+        break;
+      case 'spawn':{
+        const npcId=parts[1]?.toLowerCase();
+        const npc=chars.find(c=>c.id===npcId);
+        if(npc){npc.x=player.x+Math.cos(player.angle)*2;npc.y=player.y+Math.sin(player.angle)*2;npc.floor=currentFloor;_dbgLog(`Spawned ${npcId} in front of player`);}
+        else _dbgLog('NPCs: baldi, playtime, principal, bully, sweep, arts, cloudy, it, coach, jonathan');
+        break;}
+      case 'fly':
+        _dbgNoclip();break;
+      case 'ai':{
+        const b=chars.find(c=>c.id==='baldi');
+        const it=chars.find(c=>c.id==='it');
+        _dbgLog('--- AI STATUS ---');
+        _dbgLog(`Player vel: (${_playerVX.toFixed(1)}, ${_playerVY.toFixed(1)})`);
+        _dbgLog(`Last seen: ${_playerLastSeenTime?((performance.now()/1000-_playerLastSeenTime).toFixed(1)+'s ago at '+_playerLastSeenX.toFixed(1)+','+_playerLastSeenY.toFixed(1)):'never'}`);
+        if(b)_dbgLog(`Baldi: state=${b.state} speed=${b.speed.toFixed(1)} nh=${b.notebooksHeard} flankT=${(b._flankTimer||0).toFixed(1)} searchT=${(b._searchTimer||0).toFixed(1)}`);
+        if(it)_dbgLog(`IT: visible=${it.visible} speed=${it.speed.toFixed(1)} ambushT=${(it._ambushTimer||0).toFixed(1)}`);
+        break;}
+      case 'exit':
+        closeDebug();break;
+      case 'clear':
+        _dbgLogLines=[];document.getElementById('debug-log').textContent='';break;
+      default:
+        // Try evaluating as JS
+        const result=eval(cmd);
+        _dbgLog(String(result));
+    }
+  }catch(e){_dbgLog('Error: '+e.message);}
+}
+
+_dbgLog('Debug mode ready — type "debug" in console to open');
+
+// Prevent keyboard events from reaching the game while debug panel is focused
+document.getElementById('debug-panel').addEventListener('keydown',e=>e.stopPropagation());
+document.getElementById('debug-panel').addEventListener('keyup',e=>e.stopPropagation());
+document.getElementById('debug-panel').addEventListener('keypress',e=>e.stopPropagation());
+// Also stop mouse events on the panel from triggering canvas relock
+document.getElementById('debug-panel').addEventListener('click',e=>e.stopPropagation());
 
 </script>
 </body>
