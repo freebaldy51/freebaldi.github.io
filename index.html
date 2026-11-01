@@ -7180,8 +7180,11 @@ function _aiIsNearDoor(){
 // Uses a cache to avoid repeated expensive computations
 let _dopCacheTarget=null,_dopCacheResult=null,_dopCacheTick=0;
 function _aiFindDoorOnPath(tx,ty){
-  // Cache: same target, valid for 5 ticks (about 150ms at 30Hz)
-  const tickKey=`${Math.floor(tx)},${Math.floor(ty)}`;
+  // Cache: same target AND same player tile, valid for 150ms.
+  // MUST include player position — if the player moved, the path changed,
+  // so the cached door-on-path result is stale and could point to a door
+  // that's already been opened or miss a door that's now on the new path.
+  const tickKey=`${Math.floor(player.x)},${Math.floor(player.y)},${Math.floor(tx)},${Math.floor(ty)}`;
   const now=performance.now();
   if(_dopCacheTarget===tickKey&&now-_dopCacheTick<150&&_dopCacheResult!==undefined){
     return _dopCacheResult;
@@ -7227,12 +7230,41 @@ function _aiHasKeyForDoor(tileType){
 }
 
 // ── Open door: steer toward it and interact ──
+// Cooldown prevents spamming interact() every tick — interact() has a priority
+// system (items > notebooks > doors), so calling it too fast can pick up an
+// item near the door instead of opening it, then the AI gets confused.
+let _aiDoorInteractCD=0;
 function _aiOpenDoor(door,dt){
+  // If door is already open, nothing to do — caller should have checked,
+  // but double-check here for safety.
+  const doorKey=`${door.x}_${door.y}`;
+  if(_openDoors.has(doorKey))return;
+
+  // Steer toward the door center
   _aiSteerToward(door.x+.5,door.y+.5,dt);
   const d=_aiDist(player.x,player.y,door.x+.5,door.y+.5);
-  // Only interact when close enough (interact range is 1.5, use 1.4 for safety margin)
-  if(d<1.4){
+
+  // Decrement cooldown
+  if(_aiDoorInteractCD>0)_aiDoorInteractCD-=dt;
+
+  // Only interact when close enough (interact range is 1.5, use 1.4 for safety)
+  // AND cooldown has expired — this prevents calling interact() every tick.
+  if(d<1.4&&_aiDoorInteractCD<=0){
     interact();
+    _aiDoorInteractCD=0.3; // 300ms cooldown
+
+    // Check if interact() actually opened the door.
+    // If it didn't (picked up an item/notebook instead), keep walking toward
+    // the door — we'll retry next tick after the cooldown.
+    if(!_openDoors.has(doorKey)){
+      // interact() did something else — keep moving forward toward door
+      keys['KeyW']=true;
+    }
+  } else if(d>=1.4){
+    // Not close enough yet — keep walking toward the door.
+    // _aiSteerToward sets KeyW based on facing, but when turning we might
+    // not be facing yet — force forward so we actually approach the door.
+    keys['KeyW']=true;
   }
 }
 
@@ -7361,6 +7393,9 @@ function _aiTick(){
   if(secondPrizeThreat&&secondPrizeThreat.dist<6){
     _aiState='dodge';
     _aiDodge(secondPrizeThreat,dt);
+    // Open doors while dodging — might need to escape through one
+    const dodgeDoor=_aiIsNearDoor();
+    if(dodgeDoor){_aiOpenDoor(dodgeDoor,dt);}
     return;
   }
 
@@ -7368,6 +7403,9 @@ function _aiTick(){
   if(baldiThreat&&baldiThreat.dist<10&&baldiThreat.state==='chase'){
     _aiState='evade';
     _aiFleeFrom(threats,dt);
+    // Open doors while evading — critical for escaping through classrooms
+    const evadeDoor=_aiIsNearDoor();
+    if(evadeDoor){_aiOpenDoor(evadeDoor,dt);}
     if(baldiThreat.dist<6){_aiUseItem('bsoda');}
     // Use zestybar for speed boost when fleeing
     if(baldiThreat.dist<7&&player.stamina<0.5){_aiUseItem('zestybar');}
@@ -7378,6 +7416,9 @@ function _aiTick(){
   if(principalThreat&&principalThreat.dist<8){
     _aiState='evade';
     _aiFleeFrom(threats,dt);
+    // Open doors while fleeing from Principal
+    const princDoor=_aiIsNearDoor();
+    if(princDoor){_aiOpenDoor(princDoor,dt);}
     // Walk (don't sprint) near Principal to avoid "NO RUNNING"
     if(principalThreat.dist<9){keys['ShiftLeft']=false;}
     return;
@@ -7390,6 +7431,9 @@ function _aiTick(){
     }
     _aiState='evade';
     _aiFleeFrom([playtimeThreat],dt);
+    // Open doors while fleeing from Playtime
+    const ptDoor=_aiIsNearDoor();
+    if(ptDoor){_aiOpenDoor(ptDoor,dt);}
     keys['ShiftLeft']=player.stamina>0.4;
     return;
   }
@@ -7398,11 +7442,32 @@ function _aiTick(){
   if(itThreat&&itThreat.dist<8){
     _aiState='flee';
     _aiFleeFrom(threats,dt);
+    // Open doors while fleeing from IT
+    const itDoor=_aiIsNearDoor();
+    if(itDoor){_aiOpenDoor(itDoor,dt);}
     if(itThreat.dist<3){_aiUseItem('bsoda');}
     return;
   }
 
   // ══════ OBJECTIVE-BASED BEHAVIOR (when safe) ══════
+
+  // ── PROACTIVE DOOR OPENING ──
+  // Before any pathfinding, check for a closed door within interaction range
+  // and open it. This is the KEY fix for AI door handling: the AI now opens
+  // doors proactively every tick when adjacent to one, regardless of whether
+  // the current A* path routes around or through the door.
+  //
+  // Without this, the AI would only open doors when astarNextDoorAware() fails
+  // (i.e. the ONLY path is through a closed door). If there was an alternate
+  // route around the door, the AI would take the long way instead of just
+  // opening the door — and if the alternate route was very long, the AI
+  // appeared to not know how to use doors at all.
+  const proactiveDoor=_aiIsNearDoor();
+  if(proactiveDoor){
+    _aiState='open_door';
+    _aiOpenDoor(proactiveDoor,dt);
+    return;
+  }
 
   const nbNeeded=loopMode?loopNbCount():7;
   const allCollected=notebookCount>=nbNeeded;
@@ -7545,7 +7610,11 @@ function _aiTick(){
   if(_aiStuckTimer>0.5){
     _aiStuckTimer=0;
     const moved=_aiDist(player.x,player.y,_aiLastPos.x,_aiLastPos.y);
-    if(moved<0.3&&keys['KeyW']){
+    // Trigger stuck detection if barely moved AND either:
+    //  - trying to walk forward (KeyW), OR
+    //  - in open_door state (where we might be turning to face a door,
+    //    so KeyW might be false even though we're stuck)
+    if(moved<0.3&&(keys['KeyW']||_aiState==='open_door')){
       _aiDoorRetry++;
       // Check for a nearby closed door and open it
       if(_aiDoorRetry>=1){
@@ -7554,7 +7623,8 @@ function _aiTick(){
           _aiOpenDoor(stuckDoor,dt);
           _aiDoorRetry=0;
         }else{
-          interact(); // try interacting (might be something we can interact with)
+          // No door nearby — try interacting (might be an item/notebook/locker)
+          interact();
         }
       }
       if(_aiDoorRetry>3){
